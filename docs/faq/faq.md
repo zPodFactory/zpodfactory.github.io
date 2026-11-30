@@ -15,7 +15,7 @@ The DLR feature in NSX will setup a very specific/hardcoded mac address `02:50:5
 
 It will seem as if your zPod went down (vcsa,nsx,esxi unresponsive from routed networks).
 
-That said if you try to ping/connect/access the **`zcore`** VM of that zPod (legacy: `zbox`), it will have no networking issues as it isn't hosted by one of the nested zPod ESXi hosts.
+That said if you try to ping/connect/access the **`zcore`** VM of that zPod, it will have no networking issues as it isn't hosted by one of the nested zPod ESXi hosts.
 
 You will need to change this hardcoded mac address to a different one, as it will conflict with any new nested environment when prepared by NSX.
 

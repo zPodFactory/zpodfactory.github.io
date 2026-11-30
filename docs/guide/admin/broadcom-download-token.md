@@ -14,9 +14,6 @@ Since March 2025, VMware product binaries are distributed through the **Broadcom
 
 3. If the token is missing, invalid, or expired, Broadcom returns **401/403** and the download fails. Use `zcli component upload` as a fallback to provide OVA/ISO files manually.
 
-!!! info "Legacy settings"
-    `zpodfactory_customerconnect_username` and `zpodfactory_customerconnect_password` are **no longer used**. The old Customer Connect CLI download engine has been removed.
-
 ## Obtaining a download token
 
 You need a [Broadcom Support Portal](https://support.broadcom.com/) account with access to the VMware products you want to download.

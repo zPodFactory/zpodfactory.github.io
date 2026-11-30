@@ -1,6 +1,6 @@
 # Endpoint OVA staging
 
-**Feature flag:** `ff_endpoint_ova_staging` (seeded automatically, default `false`)
+**Feature flag:** `ff_endpoint_ova_staging` (seeded automatically, default `true`)
 
 ## Problem
 
@@ -32,17 +32,17 @@ Template names match the component UID. Cloned VMs land in the zPod vApp with th
 
 ## Enable / disable
 
-The flag is created automatically with value `false` on every API start, so toggle it with `update`:
+Staging is on by default. Toggle it with `update`:
 
 ```bash
-# Enable
-zcli setting update ff_endpoint_ova_staging -v true
-
 # Disable (reverts immediately to direct import)
 zcli setting update ff_endpoint_ova_staging -v false
+
+# Enable again
+zcli setting update ff_endpoint_ova_staging -v true
 ```
 
-Deleting the row also disables staging, but the default `false` row is re-created at the next API restart. See [Feature flags](feature-flags.md#seeded-at-startup).
+Deleting the row disables staging only until the next API restart, which re-creates it with the default `true`. See [Feature flags](feature-flags.md#seeded-at-startup).
 
 Existing staged templates are harmless and are reused if the flag is re-enabled.
 
@@ -73,5 +73,5 @@ Staging uses atomic claim rows named `_ova_staging_lock_<endpoint_id>_<uid>` in 
 
 ```bash
 zcli setting list | grep _ova_staging_lock_
-zcli setting delete --name _ova_staging_lock_<endpoint_id>_<component_uid>
+zcli setting delete _ova_staging_lock_<endpoint_id>_<component_uid>
 ```

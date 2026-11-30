@@ -11,10 +11,11 @@ This page explains the moving parts of zPodFactory and how a zPod is laid out, s
 | **Component** | A product zPodFactory can deploy (ESXi, vCenter, NSX, zcore, …), defined by the library and enabled by an administrator. See [Libraries & components](admin/components.md). |
 | **Library** | A git repository of component definitions, by default [zPodLibrary](https://github.com/zPodFactory/zPodLibrary). |
 | **Profile** | A list of components deployed together to create a zPod, always starting with `zcore`. See [Profiles](admin/profiles.md). |
-| **zcore** | The mandatory core appliance of every zPod: DNS and DHCP, the NFS filer, routing of the VLAN networks, and `zboxapi`, the API zPodFactory drives it through. Older zPods may still run the legacy `zbox` core. |
-| **zbox** | An ordinary Debian Linux appliance component (`zbox-13.5`, `zbox-13.7.1`) that you can add to a zPod, several times if needed, for example as a Docker or Kubernetes host. Not to be confused with the legacy `zbox` core. See [zcore migration](admin/zcore-migration.md). |
+| **zcore** | The mandatory core appliance of every zPod: DNS and DHCP, the NFS filer, routing of the VLAN networks, and `zboxapi`, the API zPodFactory drives it through. It is the `zcore-13.7` component, built from [packer-zcore](https://github.com/zPodFactory/packer-zcore). |
+| **zbox** | An ordinary Debian Linux appliance component (`zbox-13.5`, `zbox-13.7.1`) that you can add to a zPod, several times if needed, for example as a Docker or Kubernetes host. It provides no DNS, DHCP, NFS or routing: that is zcore's job. |
 | **zPod API / zPod Engine** | The REST API every client talks to, and the Prefect flows that do the deployment work behind it. |
 | **zcli / zpodweb** | The command line and the Web UI. Both use the zPod API. |
+| **Activity log** | The history every zPod keeps: changes made to it and by whom, each engine operation with its steps, and every status change. See [zPods](user/zpods.md#activity-log). |
 
 ## Architecture
 
@@ -28,11 +29,11 @@ The project is composed of the following sub-projects:
 
 - **zPod SDK**: The zPod SDK is generated from the [FastAPI](https://fastapi.tiangolo.com/) OpenAPI JSON schema. It's a Python SDK that allows clients to interact with the API without using pure REST API calls.
 - **zPod CLI**: The zPod CLI is a wrapper around the zPod API which is used to manage, configure and operate everything required to run zPods. It is based on the [Typer](https://typer.tiangolo.com/) framework.
-- **zpodweb**: The official [Web UI](https://github.com/zPodFactory/zpodweb) for zPodFactory. Deployed automatically with the appliance on port **8500**, it provides dashboards, zPod management, network topology diagrams, and visual administration of components, profiles, endpoints, and settings. See the [Web UI guide](user/web-ui.md).
-- **zPod Engine**: The zPod Engine is the core component responsible for the deployment of the nested environment. It uses the [Prefect](https://docs.prefect.io/) workflow orchestration engine to handle scheduling and execution of all flows and their child tasks.
+- **zpodweb**: The official [Web UI](https://github.com/zPodFactory/zpodweb) for zPodFactory. Deployed automatically with the appliance on port **8500**, it provides dashboards and metrics, zPod management, network topology diagrams, and visual administration of components, profiles, endpoints, and settings. See the [Web UI guide](user/web-ui.md).
+- **zPod Engine**: The zPod Engine is the core component responsible for the deployment of the nested environment. It uses the [Prefect](https://docs.prefect.io/) workflow orchestration engine to handle scheduling and execution of all flows and their child tasks. zPod flows run on `zpodengine-pool`, each in its own container. Since 0.99.0, a second worker, `zpodenginemetrics`, runs the [metrics flows](admin/metrics.md) on their own pool, `zpodengine-metrics`: every 5 minutes it samples each endpoint's vCenter and the appliance, so measuring never takes a deploy slot.
 - **zPod Library**: This is a storage location that encompasses the [zPodLibrary](https://github.com/zPodFactory/zPodLibrary) component metadata and downloaded templates/binaries.  These files will be managed by the embedded download engine.
 
-> Everything runs in Docker containers on the appliance, in two Docker Compose projects: zpodcore (the zPod API, PostgreSQL and the zPod Engine) and zpodweb.
+> Everything runs in Docker containers on the appliance, in two Docker Compose projects: zpodcore (the zPod API, PostgreSQL, the zPod Engine and its metrics worker) and zpodweb. A small reporter on the appliance itself writes its uptime, pending reboot and upgradable packages for the Factory and About pages.
 
 ## Layers
 

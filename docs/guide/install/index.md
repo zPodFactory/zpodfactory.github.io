@@ -45,7 +45,7 @@ The appliance is a pre-built VM with everything zPodFactory needs, installed and
     - :material-download: [Download OVA](https://cloud.tsugliani.fr/ova/zpodfactory.ova)
     - :simple-github: [Git Commit Log](https://github.com/zPodFactory/zpodcore/commits/main/)
 
-The appliance runs the full stack (**zPod API**, **zPod Engine**, **zcli**) plus **[zpodweb](https://github.com/zPodFactory/zpodweb)**, the Web UI, on port **8500**.
+The appliance runs the full stack (**zPod API**, **zPod Engine** and its metrics worker, **zcli**) plus **[zpodweb](https://github.com/zPodFactory/zpodweb)**, the Web UI, on port **8500**, and a small host status reporter that tells the Web UI about pending reboots and package updates.
 
 ## Next steps
 

@@ -1,7 +1,7 @@
 # Storage and NFS
 
 !!! info "Requirements"
-    zpodcore **0.9.0** or later, and **zcore 13.7** (zboxapi 0.2.1 or later) on the zPod. Every storage route checks zcore first. It answers `409` when the zcore component is not `ACTIVE`, `501` when zboxapi is too old, and `503` when zcore does not answer. zPods deployed from an older zcore keep working, but they cannot use these commands.
+    **zcore 13.7**, the default core, on the zPod. Every storage route checks zcore first. It answers `409` when the zcore component is not `ACTIVE`, `501` when the zPod runs an older zcore, and `503` when zcore does not answer.
 
 Each zPod's zcore runs an NFS filer. The deploy gives it a system disk and a filer disk, which is mounted as `/FILER/STORAGE01` and holds the shares the nested hosts use (`NFS-01`, `NFS-VCD`, `VCF-BACKUPS`). Storage self-service lets you add disks to the zcore VM, turn them into more storages, organize folders on them, and export those folders over NFS to the clients you choose.
 
@@ -13,7 +13,7 @@ There are three layers, each with its own `zcli` command group:
 | Storage | `zcli zpod storage` | A filesystem on a disk, mounted under `/FILER/STORAGEnn` |
 | Export | `zcli zpod nfs` | A folder of a storage, shared over NFS |
 
-You can also do all of this from the **Storage** card on the zPod detail page in [zpodweb](web-ui.md#zpod-storage); see [In zpodweb](#in-zpodweb) for what it looks like. All sizes are in GiB.
+You can also do all of this from the **Storage & NFS** tab of the zPod page in [zpodweb](web-ui.md#zpod-storage); see [In zpodweb](#in-zpodweb) for what it looks like. All sizes are in GiB.
 
 ## Permissions and limits
 
@@ -187,23 +187,23 @@ zpodweb shows ready-to-copy ESXi and Linux mount commands next to each export.
 
 ## In zpodweb
 
-zpodweb 0.2.0 shows the same disks, storages and exports in a **Storage** card on the zPod detail page, under Networks. The screenshots below are from zpodweb 0.2.0 on a test zPod; click one to zoom in.
+zpodweb shows the same disks, storages and exports on the zPod page, in the **Storage** card of the **Storage & NFS** tab, with a **Storages** and a **Layout** view. The screenshots below show a zPod with a second, LVM storage, `STORAGE02`; click one to zoom in.
 
-### Storages tab
+### Storages view
 
-A line at the top gives the NFS server's state, its versions and threads, how many exports and mounted clients there are. Below it, each storage with its folders as a tree: a usage bar coloured by how full it is (the sizes on hover), the raw or LVM layout, the mount and path, the disk, and each folder's NFS clients and access. A pulsing dot marks a folder some host has mounted (who, on hover), and its share (`zcore.<domain>:<path>`) is one click from the clipboard. Protected items show a lock instead of a menu.
+A line at the top gives the NFS server (`zcore.<domain>`), its state, its versions and threads, how many exports and mounted clients there are. Below it, each storage with its folders as a tree: a usage bar coloured by how full it is (the sizes on hover), the raw or LVM layout, the mount and path, the disk, and each folder's NFS clients and access. A pulsing dot marks a folder some host has mounted (who, on hover), and its share (`zcore.<domain>:<path>`) is one click from the clipboard. Protected items show a lock instead of a menu.
 
-![zpodweb Storage card, Storages tab](../../img/zpodweb/zpodweb-storage-card.png)
+![zpodweb Storage card, Storages view: STORAGE01 with NFS-01, NFS-VCD and VCF-BACKUPS, and STORAGE02 on LVM](../../img/zpodweb/zpodweb-storage-card.png)
 
 A storage's menu offers grow, add folder and delete; folders have their own menu for export, owner and mode, and removal:
 
-![zpodweb Storage card with a storage menu open](../../img/zpodweb/zpodweb-storage-menu.png)
+![zpodweb Storage card with STORAGE02's menu open: Grow, Add folder, Delete storage](../../img/zpodweb/zpodweb-storage-menu.png)
 
-### Layout tab
+### Layout view
 
 Each of zcore's disks with what is on it: the layout, the storage with its usage and mount, and its folders with their NFS clients, plus the total space assigned for storage.
 
-![zpodweb Storage card, Layout tab](../../img/zpodweb/zpodweb-storage-layout.png)
+![zpodweb Storage card, Layout view: zcore's SCSI controller with the system disk, STORAGE01 raw and STORAGE02 on LVM](../../img/zpodweb/zpodweb-storage-layout.png)
 
 ### Dialogs
 
@@ -212,7 +212,7 @@ Each of zcore's disks with what is on it: the layout, the storage with its usage
 | ![zpodweb Add Storage dialog](../../img/zpodweb/zpodweb-storage-add-dialog.png) | ![zpodweb Export a folder dialog](../../img/zpodweb/zpodweb-storage-export-dialog.png) |
 | On a new disk, added through vCenter, or on a blank disk of the zPod; the dialog then follows the vCenter run and zcore's steps. | Any host or chosen clients (the zPod's networks offered in one click), read-write or read-only, `no_root_squash`, and ready-to-copy ESXi and Linux mount commands. |
 
-**Delete a storage**: keep the data on the disk (the default), or remove the disk too after typing the storage's name. An exported folder must be unexported first, and the dialog offers it in one click:
+**Delete a storage**: keep the data on the disk (the default), or remove the disk too after typing the storage's name. A storage you keep can be brought back with `zcli zpod storage adopt`, which the dialog shows. An exported folder must be unexported first, and the dialog offers it in one click:
 
 ![zpodweb Delete storage dialog](../../img/zpodweb/zpodweb-storage-delete-dialog.png)
 

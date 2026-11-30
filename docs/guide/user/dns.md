@@ -1,6 +1,6 @@
 # DNS records
 
-Since version 0.7.2, DNS records can be managed dynamically through the CLI. This requires a `zcore-*` (or legacy `zbox-*`) core component in the deployment profile.
+Each zPod's DNS records are managed through the CLI, on its `zcore` core appliance.
 
 The core appliance serves the zPod's DNS zone, `<zPod name>.<default domain>`; see [How zPod DNS works](#how-zpod-dns-works).
 
@@ -34,7 +34,7 @@ Quick representation on how it works:
 
 - The `zpodfactory_default_domain` is set to `zpod.lab` in this example, and is hosted by the zPodFactory VM.
     - the local dnsmasq service is configured to resolve `zpod.lab`
-- The subdomain `chicago.zpod.lab` is delegated to the zPod Chicago **`zcore`** (legacy zPods may use `zbox`)
+- The subdomain `chicago.zpod.lab` is delegated to the zPod Chicago **`zcore`**
     - the subdomain `paris.zpod.lab` is delegated to the zPod Paris **`zcore`**
 
 - The zPod Chicago is deployed with the name `chicago`
@@ -85,7 +85,7 @@ graph TD
 
 This also means any zPod Admin owns his subdomain and can add DNS entries on that zPod's local DNS server.
 
-Since **`zcore-13.5`**, component hostnames (the `<hostname>` part of the FQDN shown above) are **added automatically** when zPodFactory deploys or adds components. The zPod Engine calls the core appliance's **`zboxapi` `/dns` API**, which writes records into `/etc/hosts` and reloads dnsmasq — you no longer maintain a large static `/etc/hosts` template on the core VM. A fresh `zcore` image only seeds `localhost` and the core hostname itself; everything else appears as components come up.
+Component hostnames (the `<hostname>` part of the FQDN shown above) are **added automatically** when zPodFactory deploys or adds components. The zPod Engine calls the core appliance's **`zboxapi` `/dns` API**, which writes records into `/etc/hosts` and reloads dnsmasq. A fresh `zcore` image only seeds `localhost` and the core hostname itself; everything else appears as components come up.
 
 ## List DNS records to a zPod
 

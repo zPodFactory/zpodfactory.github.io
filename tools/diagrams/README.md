@@ -9,7 +9,7 @@ Each script writes one SVG diagram of the documentation site. They use plain Pyt
 | `nsxdiagram.py` | `docs/img/zPodFactory-networking-nsx-overview.svg`: NSX T0/T1 layout for the `nsxt` and `nsxt_projects` drivers | Concepts |
 | `endpointdiagram.py` | `docs/img/zPodFactory-topology-overview-network-endpoints.svg`: the appliance, the lab L3 network and three endpoints | Install, Endpoints |
 | `componentdiagram.py` | `docs/img/zPodFactory-component-placement-network42.svg`: a nested zbox on a user VLAN (42), the four layers it crosses, what each step needs, and the SSH path to it | User guide: Components |
-| `archdiagram.py` | `docs/img/zPodFactory-architecture.svg`: the clients, the appliance's two Docker Compose projects (zpodweb; zPod API, PostgreSQL, zPod Engine), the library volumes and the endpoints. With `traefik` as a second argument it draws `docs/img/zPodFactory-architecture-traefik.svg` instead: the same services behind Traefik on `:443`, with the path and host name routing options. That one is a proposal, not shown on the site yet | Concepts |
+| `archdiagram.py` | `docs/img/zPodFactory-architecture.svg`: the clients, the appliance's two Docker Compose projects (zpodweb; zPod API, PostgreSQL, zPod Engine with its metrics worker), the library volumes and the endpoints. With `traefik` as a second argument it draws `docs/img/zPodFactory-architecture-traefik.svg` instead: the same services behind Traefik on `:443`, with the path and host name routing options. That one is a proposal, not shown on the site yet | Concepts |
 
 `docs/img/zPodFactory-overview-layers.svg` has no generator: edit that SVG directly.
 

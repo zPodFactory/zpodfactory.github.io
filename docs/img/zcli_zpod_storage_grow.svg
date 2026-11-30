@@ -30,16 +30,16 @@
     }
 
     .terminal-3187235855-r1 { fill: #cdd6f4 }
-.terminal-3187235855-r2 { fill: #f5c2e7;font-weight: bold }
+.terminal-3187235855-r2 { fill: #cba6f7;font-weight: bold }
 .terminal-3187235855-r3 { fill: #cba6f7;font-weight: bold }
-.terminal-3187235855-r4 { fill: #f5c2e7 }
-.terminal-3187235855-r5 { fill: #94e2d5;font-weight: bold }
-.terminal-3187235855-r6 { fill: #5f87ff;font-weight: bold }
-.terminal-3187235855-r7 { fill: #5f87ff }
-.terminal-3187235855-r8 { fill: #af87af }
-.terminal-3187235855-r9 { fill: #87afff }
-.terminal-3187235855-r10 { fill: #808080 }
-.terminal-3187235855-r11 { fill: #5faf5f }
+.terminal-3187235855-r4 { fill: #cba6f7 }
+.terminal-3187235855-r5 { fill: #89b4fa;font-weight: bold }
+.terminal-3187235855-r6 { fill: #89b4fa;font-weight: bold }
+.terminal-3187235855-r7 { fill: #89b4fa }
+.terminal-3187235855-r8 { fill: #cba6f7 }
+.terminal-3187235855-r9 { fill: #89b4fa }
+.terminal-3187235855-r10 { fill: #7f849c }
+.terminal-3187235855-r11 { fill: #a6e3a1 }
 .terminal-3187235855-r12 { fill: #cdd6f4;font-weight: bold }
     </style>
 
@@ -72,9 +72,9 @@
 
     <rect fill="#1e1e2e" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1236" height="243.2" rx="8"/>
             <g transform="translate(26,22)">
-            <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
-            <circle cx="22" cy="0" r="7" fill="#febc2e"/>
-            <circle cx="44" cy="0" r="7" fill="#28c840"/>
+            <circle cx="0" cy="0" r="7" fill="#f38ba8"/>
+            <circle cx="22" cy="0" r="7" fill="#fab387"/>
+            <circle cx="44" cy="0" r="7" fill="#a6e3a1"/>
             </g>
         
     <g transform="translate(9, 41)" clip-path="url(#terminal-3187235855-clip-terminal)">

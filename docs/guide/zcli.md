@@ -4,20 +4,16 @@
 
 ## Install
 
-Using [uv](https://docs.astral.sh/uv/) (recommended, since it fetches the required Python 3.14 on its own):
+Install it with [uv](https://docs.astral.sh/uv/), which fetches the required Python 3.14 on its own:
 
 ``` { data-copy="uv tool install zpodcli" }
 ❯ uv tool install zpodcli
 ```
 
-Or with `pip`, on Python 3.14 or later:
-
-``` { data-copy="pip install zpodcli" }
-❯ pip install zpodcli
-```
+Upgrade it later with `uv tool upgrade zpodcli`.
 
 !!! info "Match the CLI to the API"
-    `zcli X.Y.*` works with zPod API `X.Y.*`, and patch numbers may differ. The API refuses a `zcli` with a different `major.minor` (HTTP `417`), and the error names the version to install, e.g. `uv tool install zpodcli==0.9.0`. Check yours with `zcli --version`.
+    `zcli X.Y.*` works with zPod API `X.Y.*`, and patch numbers may differ. The API refuses a `zcli` with a different `major.minor` (HTTP `417`), and the error names the version to install, e.g. `uv tool install zpodcli==0.99.0`. Check yours with `zcli --version`.
 
 Check that it runs:
 
@@ -40,6 +36,7 @@ Check that it runs:
 │ --help                               Show this message and exit.             │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ stats      Show instance statistics                                          │
 │ component  Manage Components                                                 │
 │ endpoint   Manage Endpoints                                                  │
 │ enet       Manage ENets                                                      │

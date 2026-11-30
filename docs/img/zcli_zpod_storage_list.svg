@@ -31,19 +31,19 @@
 
     .terminal-419445143-r1 { fill: #cdd6f4 }
 .terminal-419445143-r2 { fill: #cdd6f4;font-weight: bold }
-.terminal-419445143-r3 { fill: #94e2d5;font-weight: bold }
-.terminal-419445143-r4 { fill: #f5c2e7;font-weight: bold }
-.terminal-419445143-r5 { fill: #808080 }
-.terminal-419445143-r6 { fill: #87afff }
-.terminal-419445143-r7 { fill: #5f5f5f }
-.terminal-419445143-r8 { fill: #5f87ff }
-.terminal-419445143-r9 { fill: #af87af }
-.terminal-419445143-r10 { fill: #d78700 }
-.terminal-419445143-r11 { fill: #d75f00 }
-.terminal-419445143-r12 { fill: #d7af87 }
+.terminal-419445143-r3 { fill: #89b4fa;font-weight: bold }
+.terminal-419445143-r4 { fill: #cba6f7;font-weight: bold }
+.terminal-419445143-r5 { fill: #7f849c }
+.terminal-419445143-r6 { fill: #89b4fa }
+.terminal-419445143-r7 { fill: #585b70 }
+.terminal-419445143-r8 { fill: #89b4fa }
+.terminal-419445143-r9 { fill: #cba6f7 }
+.terminal-419445143-r10 { fill: #fab387 }
+.terminal-419445143-r11 { fill: #fab387 }
+.terminal-419445143-r12 { fill: #fab387 }
 .terminal-419445143-r13 { fill: #878ca4;font-style: italic; }
-.terminal-419445143-r14 { fill: #58585f;font-style: italic; }
-.terminal-419445143-r15 { fill: #9f809d;font-style: italic; }
+.terminal-419445143-r14 { fill: #585b70;font-style: italic; }
+.terminal-419445143-r15 { fill: #9399b2;font-style: italic; }
     </style>
 
     <defs>
@@ -135,9 +135,9 @@
 
     <rect fill="#1e1e2e" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1761" height="731.2" rx="8"/>
             <g transform="translate(26,22)">
-            <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
-            <circle cx="22" cy="0" r="7" fill="#febc2e"/>
-            <circle cx="44" cy="0" r="7" fill="#28c840"/>
+            <circle cx="0" cy="0" r="7" fill="#f38ba8"/>
+            <circle cx="22" cy="0" r="7" fill="#fab387"/>
+            <circle cx="44" cy="0" r="7" fill="#a6e3a1"/>
             </g>
         
     <g transform="translate(9, 41)" clip-path="url(#terminal-419445143-clip-terminal)">
