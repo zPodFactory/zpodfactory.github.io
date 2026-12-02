@@ -1,11 +1,11 @@
 # Networks
 
 !!! info "Requirements"
-    zpodcore **0.9.0** or later. Masquerade and enable/disable need **zcore 13.7** (zboxapi 0.2.0 or later) on the zPod. On an older zcore, the API refuses those two actions up front with a `501`, and zpodweb shows them as unavailable.
+    Masquerade and enable/disable need **zcore 13.7**, the default core, on the zPod. On a zPod deployed with an older zcore, the API refuses those two actions with a `501`, and zpodweb shows them as unavailable.
 
 Every zPod is deployed with four networks: the management network and three routed `/26` networks. You can add your own VLAN networks to a zPod. Each one gets its own subnet, served by the zPod's zcore.
 
-You can manage networks from the CLI (`zcli zpod network`, below) or from the **Networks** card on the zPod detail page in [zpodweb](web-ui.md#zpod-networks). See [In zpodweb](#in-zpodweb) for what it looks like.
+You can manage networks from the CLI (`zcli zpod network`, below) or from the **Networks & DNS** tab of the zPod page in [zpodweb](web-ui.md#zpod-networks). See [In zpodweb](#in-zpodweb) for what it looks like.
 
 ## Concepts
 
@@ -205,41 +205,41 @@ Once the VLAN exists, use its id on nested ESXi portgroups or VM NICs, and use t
 
 ## In zpodweb
 
-zpodweb 0.2.0 shows the same networks on the zPod detail page. The screenshots below are from zpodweb 0.2.0 on a test zPod; click one to zoom in.
+zpodweb shows the same networks on the zPod page: the **Networks & DNS** tab holds a **Networks** card, above the zPod's DNS entries, and the **Topology** tab draws them. The screenshots below show a zPod with one user network, `VKS-APPS` on VLAN 242; click one to zoom in.
 
 ### Networks card
 
-Every network on zcore with its live status, grouped by kind: the zPod's own networks (routed globally), zcore's VLANs for nested VCF, and your user networks. Each group folds from its header, and zpodweb remembers which groups you folded.
+Every network on zcore with its live status, grouped by kind: the zPod's own networks (routed globally), zcore's VLANs for nested VCF, and your user networks. The first two groups start folded to a one-line summary (`mgmt + VLAN 64 · 128 · 192 · all ACTIVE`). Each group folds from its header, and zpodweb remembers which groups you folded. Here, all three are open:
 
-![zpodweb Networks card](../../img/zpodweb/zpodweb-networks-table.png)
+![zpodweb Networks card, Table view, all groups open: the zPod's four networks, zcore's VLANs 10, 20 and 30, and the user network VKS-APPS on VLAN 242, routed GLOBAL](../../img/zpodweb/zpodweb-networks-table.png)
 
-A user network's menu offers enable or disable, masquerade on or off, routing (superadmin only), a shortcut to the Topology tab, and removal:
+A user network's **…** menu offers **Disable** or **Enable**, **Turn masquerade on/off**, **Routing: Advertise to the fabric** or **Withdraw from the fabric** (superadmin only), **Show in topology**, and **Remove network**. While a network is routed `GLOBAL`, masquerade and removal are greyed out, with the reason: withdraw it from the fabric first.
 
-![zpodweb Networks card with a row menu open](../../img/zpodweb/zpodweb-networks-menu.png)
+![zpodweb Networks card with VKS-APPS's menu open, masquerade and remove greyed out while it is GLOBAL](../../img/zpodweb/zpodweb-networks-menu.png)
 
 ### Add a network
 
 The dialog derives the subnet, the interface on zcore and the usable range from the gateway, and checks reserved VLANs, duplicates and overlaps with the zPod's networks and the endpoint pool before anything is sent.
 
-![zpodweb Add Network dialog](../../img/zpodweb/zpodweb-networks-add-dialog.png)
+![zpodweb Add Network dialog: VLAN, name and gateway, the derived subnet, interface and usable hosts, the overlap check, masquerade and routing](../../img/zpodweb/zpodweb-networks-add-dialog.png)
 
 ### Advertise to the fabric
 
-A superadmin advertises a network, or withdraws it. The dialog says what the run checks and changes, offers a dry run, then follows the zPod Engine run to its verdict, with the failing check shown when it fails.
+A superadmin advertises a network, or withdraws it. The dialog says what the run checks and changes, offers a dry run when advertising, then follows the zPod Engine run to its verdict, with the failing check shown when it fails. Withdrawing a network cuts its way out, so the dialog offers to turn masquerade on once the withdrawal completes:
 
-![zpodweb routing dialog](../../img/zpodweb/zpodweb-networks-routing-dialog.png)
+![zpodweb routing dialog: Withdraw VKS-APPS from the fabric?, with the option to turn masquerade on when it completes](../../img/zpodweb/zpodweb-networks-routing-dialog.png)
+
+### Topology view
+
+The Networks card's **Topology** view draws zcore and everything upstream of it. Pick a user network and a path (to the internet, from the fabric, to the management network) to see the packet's way, with a verdict on why it works or is blocked. The tab, network and path are in the page URL, so a link opens the same view.
+
+![zpodweb Networks card, Topology view: VKS-APPS's path to the internet, from zcore eth1.242 through the T1 and the T0, with its verdicts](../../img/zpodweb/zpodweb-networks-topology-tab.png)
 
 ### Topology tab
 
-The Networks card's **Topology** tab draws zcore and everything upstream of it. Pick a user network and a path (to the internet, from the fabric, to the management network) to see the packet's way, with a verdict on why it works or is blocked. The tab, network and path are in the page URL, so a link opens the same view.
+The zPod's **Topology** tab draws the NSX T0 and the zPod's T1, the segment, zcore and every component. The T1 static routes include the user networks that are advertised. Unfold the zcore box to list every interface, grouped by kind (ZPOD, ZCORE, USER), with a live status dot:
 
-![zpodweb Networks card, Topology tab](../../img/zpodweb/zpodweb-networks-topology-tab.png)
-
-### Network Topology card
-
-The zcore box lists every interface grouped by kind with a live status dot, and the T1 static routes include the user networks that are advertised.
-
-![zpodweb Network Topology card](../../img/zpodweb/zpodweb-network-topology-card.png)
+![zpodweb Topology tab with the zcore box unfolded: the T1 static route to VKS-APPS, and eth1.242 on VLAN 242 under USER](../../img/zpodweb/zpodweb-network-topology-card.png)
 
 ## API
 

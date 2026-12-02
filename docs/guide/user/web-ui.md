@@ -43,57 +43,97 @@ If you deploy zpodweb yourself, or connect from a workstation to a remote zPodFa
 
 Target configurations are stored in the browser's `localStorage`. With a single saved target, zpodweb auto-connects on the next visit.
 
-## Features
+## Pages
 
-| Area | What you can do |
+zpodweb needs the zpodcore release with the same `major.minor` (zpodweb 0.99 needs zpodcore 0.99). The sidebar has:
+
+| Page | What you can do |
 | --- | --- |
-| **Dashboard** | zPod counts, status distribution, activity charts |
-| **zPods** | List, create, inspect, and destroy zPods with full detail views; action buttons stay blocked while a workflow runs |
-| **zPod components** | Add and remove components, with a **Placement & network** section (nested or on the endpoint, VLAN ID, portgroup, IP, gateway, DNS) and a live preview of the address the host ID gives ([details](components.md#placement-and-network)) |
-| **zPod networks** | Add, enable/disable, masquerade and remove VLAN networks; superadmins advertise them to the NSX fabric ([details](#zpod-networks)) |
-| **Network topology** | Visio-style interactive diagram: NSX T0/T1, trunk segments, zcore interfaces grouped by kind with live status, T1 static routes, deployed components |
-| **zPod storage** | Disks, storages, folders and NFS exports of the zPod's zcore ([details](#zpod-storage)) |
-| **zPod permissions** | View, grant and revoke zPod access for users and groups |
-| **Endpoints** | Create and edit endpoints, view compute (vSphere) and network (NSX) side by side, pick an optional vSphere Distributed Switch, manage endpoint access |
-| **Components** | Searchable, filterable component catalog; enable/disable with download progress; chunked, resumable OVA/ISO upload; depot downloads via [Broadcom download token](../admin/broadcom-download-token.md) |
-| **Libraries** | Manage libraries with enable/disable and resync |
-| **Profiles** | View, edit, import and export deployment profiles, including each item's placement and network |
-| **Users** | Superadmins create, edit, enable/disable, delete users and reset their API token; everyone else edits their own profile |
-| **Groups** | Superadmins create, rename and delete permission groups and manage their members |
-| **Settings** | View and manage global factory settings |
-| **Multi-target** | Save several zPodFactory instances; one is active at a time, a single saved target auto-connects, and the tab title names the active target |
-| **About** | Shows the zpodweb version |
+| **Dashboard** | Your zPods or the whole factory (**Me / Factory**), an attention inbox, zPods by status and profile, capacity per endpoint, and the last 10 zPods with their network, footprint and age ([details](#dashboard)) |
+| **zPods** | A **Table** and a **List** view, status tiles that filter, vCPU and memory totals, footprint and age, and hover summaries of each zPod's networks and build progress ([details](#zpods)) |
+| **Profiles** | View, edit, import and export profiles with their size and use, and import ready-made ones from the **Marketplace** ([details](#profiles-and-the-marketplace)) |
+| **Metrics** | Instance statistics, zPods, endpoints and the engine over 24 hours to 12 months ([details](../admin/metrics.md#in-zpodweb)) |
+| **Libraries** | Libraries with their git state as a commit tree, resync, and newer component versions to enable |
+| **Components** | Status tiles, versions grouped by name, size and use, download progress with speed and time left, Retry and Upload on a failure, bulk enable and disable ([details](#components)) |
+| **Endpoints** | Each endpoint's status and load, and a page per endpoint with **Overview**, **Networks**, **Usage** and **Permissions** tabs ([details](#endpoints)) |
+| **Factory** | Superadmins only: instance statistics, the server's live load, uptime and pending updates |
+| **Access** | Users, groups and every grant on one page, replacing Users and Groups ([details](#access)) |
+| **Settings** | Settings in groups, with search, typed values, **modified** badges with Reset, and what each retention setting keeps |
 
-## Screenshots
+The header holds the search, the uploads in progress, the factory's status (with what needs attention: a pending reboot, packages, new releases), **About** and **Preferences**.
 
-### Dashboard
+- **About**: the versions running with update badges, this instance (install date, stack version, uptime), what's new in the running version, a `zcli` quick start, and **Copy support info**.
+- **Preferences**: saved in the browser, in three tabs (General, Pages, Ranges & time). How often pages auto-refresh, the page you land on after connecting, whose zPods the zPods page lists, the view it opens in, whether Components lists Active or All, the range Dashboard and Metrics open on, and how times read ("2h ago" or the date) and in which zone (the browser's or UTC, to line up with engine and vCenter logs).
+- **Multi-target**: save several zPodFactory instances; one is active at a time, a single saved target auto-connects, and the tab title names the active target.
 
-Overview of zPod counts, status distribution, and recent activity charts.
+Hover cards are used everywhere: rest on a tile, a bar, a chart or a name for the figures behind it. Profile, endpoint and owner names are links that open their page with the item outlined.
 
-![zpodweb dashboard — zPod counts and activity charts](../../img/zpodweb/zpodweb-dashboard.png)
+## Dashboard
 
-### Profiles
+![zpodweb Dashboard](../../img/zpodweb/zpodweb-dashboard.png)
 
-Browse and inspect deployment profiles and their component definitions.
+- **Me / Factory**: your own zPods, or the whole factory.
+- **Needs attention**: the attention inbox. Failed deploys, failed downloads, profiles missing a component, endpoints down or partly read, a pending reboot, and old zPods once [`zpodfactory_zpod_old_days`](../admin/feature-flags.md#zpodfactory_zpod_old_days) is set.
+- **Counts by status and profile**: each opens the zPods page filtered, and lists its zPods on hover.
+- **Capacity · where can I deploy**: each endpoint's CPU, memory and zPod datastore against what the cluster has.
+- **Recent zPods**: the last 10 with their owners, profile, endpoint, network and age. Rest on the Network cell for the zPod's summary, or on a building zPod's row for its build progress.
 
-![zpodweb profiles — profile list and component breakdown](../../img/zpodweb/zpodweb-profiles.png)
+## zPods
 
-### Components
+The zPods page has two views, set in Preferences and switched from the toolbar:
 
-The **Components** page is the usual starting point for preparing OVA/ISO files before building profiles or zPods:
+- **Table**: one row per zPod, with columns you pick from the **Columns** menu, including Footprint and Age.
+- **List**: each zPod is a row with its status as a coloured bar (striped and moving while it builds or is deleted), its components in their topology colours, its `/24` and the user networks it routes globally, endpoint, owners and age.
 
-- **Browse** — search and filter the full library catalog (all, active, or in-progress downloads); sort by UID, name, version, or status
-- **Enable** — triggers the same download engine as `zcli component enable`; VMware products use the factory's configured [Broadcom download token](../admin/broadcom-download-token.md)
-- **Upload** — provide binaries manually when depot download is unavailable (equivalent to `zcli component upload`); checksum matching enables the correct component automatically
-- **Progress** — live download percentage and status while components are fetched from the depot or verified after upload
+![zpodweb zPods page, List view](../../img/zpodweb/zpodweb-zpods-list.png)
 
-Set `zpodfactory_broadcom_download_token` under **Settings** in the Web UI (or via CLI) before enabling Broadcom depot components such as NSX or vCenter OVAs.
+In both views, status tiles filter the list, and the toolbar has profile, endpoint and owner filters and a sort menu. Rest on a zPod's networks for a short summary: a small diagram of its trunk, VLANs, NSX T1 and zcore, and each storage's usage. Rest anywhere else on a building zPod's row for its build progress, which moves at each stage (network and vApp, then each component through BUILDING, POST_SCRIPTS and CONFIG_SCRIPTS).
+
+![zpodweb zPods page, a zPod's network summary on hover](../../img/zpodweb/zpodweb-zpods-network-summary.png)
+
+Ages are coloured on a heat scale up to [`zpodfactory_zpod_old_days`](../admin/feature-flags.md#zpodfactory_zpod_old_days), and stay neutral while it is `0`, its default.
+
+## The zPod page
+
+A zPod's page keeps its name, status, profile, endpoint, owners, a **Copy password** pill and **Destroy** in a header, above seven tabs. The tab is in the address (`?tab=activity`), so a link opens on it.
+
+| Tab | What it shows |
+| --- | --- |
+| **Overview** | A strip with the components (how many active), the vCPU, memory and storage the zPod was given and its last activity, then its details (DNS, endpoint, password, features) and permissions |
+| **Topology** | The interactive network diagram: NSX T0/T1, the trunk, zcore's interfaces with live status, static routes and the components |
+| **Components** | Add and remove components, with a **Placement & network** section ([details](components.md#placement-and-network)); each component's status, login user and a copyable `ssh` or `talosctl` command |
+| **Networks & DNS** | The zPod's networks and DNS records ([details](#zpod-networks)) |
+| **Storage & NFS** | zcore's disks, storages, folders and NFS exports ([details](#zpod-storage)) |
+| **Usage** | The zPod's VMs as vCenter sees them and their history ([details](#zpod-usage)) |
+| **Activity** | The zPod's [activity log](zpods.md#activity-log), with each operation as a timeline ([details](#zpod-activity)) |
+
+![zpodweb zPod page, Overview tab](../../img/zpodweb/zpodweb-zpod-overview.png)
+
+### zPod usage
+
+The **Usage** tab is the web side of [`zcli zpod usage`](zpods.md#usage):
+
+- **Tiles**: vCPU allocated (one square per vCPU, greyed when its VM is powered off), CPU used with the last 3 hours as small bars, memory allocated, and storage used against provisioned.
+- **VM table**: each VM's vCPU, memory, NICs, disks, provisioned and committed disk, CPU used against its ceiling with demand faintly beyond, and host memory (active and consumed against allocated). A VM resized in vCenter since the deploy is flagged.
+- **Memory breakdown**: consumed, active and reclaimed (ballooned, compressed, swapped) per VM.
+- **History**: CPU, memory and storage over 24 hours (every 5 minutes) to 12 months, with gaps where vCenter could not be read.
+- **Refresh** reads the zPod's VMs from vCenter right away.
+
+![zpodweb zPod Usage tab](../../img/zpodweb/zpodweb-zpod-usage.png)
+
+### zPod activity
+
+The **Activity** tab lists what people changed (networks, DNS, storage, components, permissions) and what the engine ran (deploys, destroys, disk and routing operations), newest first, with filters by area. While the zPod builds or is deleted, it follows it live every 5 seconds.
+
+An operation opens into a timeline of its steps, one row per component (prep, deploy, postscripts, config scripts). Rest on a row for its steps in order, with their duration and when each started. A change opens into its details. The **Log** view shows the same as syslog-style lines. Superadmins get an **Open in Prefect** link on each operation.
+
+![zpodweb zPod Activity tab, a deploy's timeline](../../img/zpodweb/zpodweb-zpod-activity.png)
 
 ## zPod networks
 
-The zPod detail page has a full-width **Networks** card. It is the web side of [`zcli zpod network`](networks.md) and needs zpodcore 0.9.0.
+The zPod's **Networks & DNS** tab is the web side of [`zcli zpod network`](networks.md).
 
-![zpodweb Networks card, Topology tab](../../img/zpodweb/zpodweb-networks-topology-tab.png)
+![zpodweb Networks & DNS tab, the Networks card's Topology view](../../img/zpodweb/zpodweb-networks-topology-tab.png)
 
 More screenshots are in [Networks › In zpodweb](networks.md#in-zpodweb).
 
@@ -101,22 +141,20 @@ More screenshots are in [Networks › In zpodweb](networks.md#in-zpodweb).
 - **Add**: a maintainer adds a VLAN network. The dialog derives the subnet from the gateway and shows the usable range and the number of IPs. Before it sends the request, it catches reserved VLANs, duplicates and overlaps.
 - **Change**: enable or disable a network, turn masquerade on or off, or remove it. On a zPod whose zcore is older than 13.7, masquerade and enable/disable are shown as unavailable.
 - **Routing** (superadmin): advertise a network to the NSX fabric or withdraw it, optionally as a dry run of the checks. You can follow the run to its verdict, and the failing check is shown when it fails. After a dry run passes, **Advertise for real** starts the real run at once.
-- **Topology tab**: draws zcore and everything upstream of it, including the T1's interface and address on the zPod segment. Pick a network, and the tab animates its path to the internet, from the fabric and to the management network, saying why each path works or is blocked. The tab, network and path are in the URL, so you can share a link to the same view.
-
-The **zPods** list's Networks column shows only the zPod's own subnets. User networks appear on the zPod's detail page.
+- **Topology**: draws zcore and everything upstream of it, including the T1's interface and address on the zPod segment. Pick a network, and it animates its path to the internet, from the fabric and to the management network, saying why each path works or is blocked. The tab, network and path are in the URL, so you can share a link to the same view.
 
 ## zPod storage
 
-A **Storage** card under Networks is the web side of [`zcli zpod disk`, `zcli zpod storage` and `zcli zpod nfs`](storage.md). It needs zpodcore 0.9.0 and a zcore 13.7 on the zPod. On an older zcore, the card shows a note instead of actions that would fail.
+The zPod's **Storage & NFS** tab is the web side of [`zcli zpod disk`, `zcli zpod storage` and `zcli zpod nfs`](storage.md). It needs zcore 13.7 on the zPod. On an older zcore, the tab shows a note instead of actions that would fail.
 
-![zpodweb Storage card](../../img/zpodweb/zpodweb-storage-card.png)
+![zpodweb Storage & NFS tab, the Storage card](../../img/zpodweb/zpodweb-storage-card.png)
 
 More screenshots are in [Storage and NFS › In zpodweb](storage.md#in-zpodweb).
 
 - **Storages**: listed with their folders as a tree. Each one has a usage bar colored by how full it is (sizes on hover), its raw or LVM layout, mount, disk and NFS clients.
 - **Folders**: a pulsing dot marks a folder that some host has mounted (hover to see which). Its share path (`zcore.<domain>:<path>`) is one click from the clipboard.
 - **NFS server**: its state is shown on a line above the storages. Blank and leftover disks, and the system exports outside `/FILER`, are listed below them.
-- **Layout tab**: draws each of zcore's disks with what is on it, and the total space.
+- **Layout**: draws each of zcore's disks with what is on it, and the total space.
 - **Maintainer actions**:
     - add a storage on a new disk or a blank one, following the vCenter run, then zcore's steps;
     - grow a storage;
@@ -126,13 +164,63 @@ More screenshots are in [Storage and NFS › In zpodweb](storage.md#in-zpodweb).
     - remove a blank or leftover disk.
 - **Protected items** (STORAGE01, NFS-01, the deploy's disks, system exports): shown disabled, with the reason.
 
-## Users, groups and endpoint access
+## Profiles and the marketplace
 
-- **Users**: superadmins create users (the new API token is shown with a copy button), edit them, reset their token, enable, disable or delete them, and see which groups each user belongs to. Other users see and edit only their own profile.
-- **Groups**: superadmins create, rename and delete permission groups and manage their members, so they can grant zPod and endpoint access to a whole team at once.
-- **Endpoint access**: each endpoint card has an **Access** section, where superadmins grant or revoke the users and groups who can see and use the endpoint.
+The **Profiles** page shows each profile's size (VMs, vCPU, memory and disk, from each component's sizing in the profile or its [default sizing](../admin/components.md#default-sizing)), its use (zPods, deploys, success rate, median deploy time), a **ready** or **missing** badge, and an **unused** tag. A missing component is boxed in red on the profile's diagram. Nested components are listed in the size's hover card but left out of the totals, which count only the VMs the endpoint runs.
 
-These pages match the `zcli user`, `zcli group` and `zcli endpoint permission` commands. See [Users, groups & permissions](../admin/users.md).
+![zpodweb Profiles page](../../img/zpodweb/zpodweb-profiles.png)
+
+**Browse Marketplace** opens a gallery of ready-made profiles from the [zPodProfiles](https://github.com/zPodFactory/zPodProfiles) catalog, with search, category and tag filters and a **ready to import** switch. Each profile shows its topology, a description, and where each of its components stands in this factory. Importing enables in one click the components the factory can download, shows their progress, and asks for an upload when it can't fetch one; **Import** unlocks once every component is active.
+
+![zpodweb Profile Marketplace](../../img/zpodweb/zpodweb-profile-marketplace.png)
+
+The catalog is set with `ZPODWEB_PROFILE_MARKETPLACE_URL` (the public zPodProfiles by default), and each browser can point at another one, a private fork for example, from the marketplace's **Catalog source**.
+
+## Components
+
+The **Components** page is the usual starting point for preparing OVA/ISO files before building profiles or zPods:
+
+![zpodweb Components page](../../img/zpodweb/zpodweb-components.png)
+
+- **Browse**: status tiles that filter, a library filter, versions grouped by name, and each component's size, deploys in the last 30 days, the zPods holding it, when it was last used and the profiles that name it. The Status column reads ACTIVE or INACTIVE, and shows the download only while it runs or after it failed.
+- **Enable**: triggers the same download engine as `zcli component enable`, with a progress bar giving the GB, speed and time left. VMware products use the factory's [Broadcom download token](../admin/broadcom-download-token.md).
+- **Failed download**: the row says what the failure likely means and what to do, with **Retry**, **Upload** and **Dismiss**. See [Download status](../admin/components.md#download-status).
+- **Upload**: provide binaries manually when the depot download is unavailable (equivalent to `zcli component upload`); checksum matching enables the correct component automatically.
+- **Disable**: refused with the names of the profiles and zPods that use the component; superadmins can tick **Force**. Several components can be enabled or disabled at once.
+
+Set `zpodfactory_broadcom_download_token` under **Settings** in the Web UI (or via CLI) before enabling Broadcom depot components such as NSX or vCenter OVAs.
+
+## Endpoints
+
+The **Endpoints** page shows each endpoint's status with its last vCenter and NSX check, then its load, zPods, hosts, subnets and contention as tiles. An amber vCenter dot means the last collection missed a section (hosts, datastore, VM or vApp list), named in its hover card.
+
+Each endpoint has its own page:
+
+- **Overview**: its vSphere and NSX settings, side by side, and an optional vSphere Distributed Switch.
+- **Networks**: **Advertised networks**, the endpoint's zPod range drawn as a map of `/24`s, each zPod's in its status colour, and the user networks the zPods route globally as a tree from the physical network through the T0 to each zPod's T1. A zPod outside the range, or a user network inside it, is flagged.
+- **Usage** (superadmins): the cluster's CPU, memory and zPod datastore against capacity, overcommit ratios, memory saved by transparent page sharing and taken back from VMs, contention (CPU ready, CPU and memory latency, disk latency) coloured against rule-of-thumb thresholds, a **Hosts** table with the busiest host and DRS balance, and the hosts over time.
+- **Permissions**: the users and groups who can see and deploy on the endpoint.
+
+![zpodweb Endpoint Networks tab, advertised networks](../../img/zpodweb/zpodweb-endpoint-networks.png)
+
+![zpodweb Endpoint Usage tab](../../img/zpodweb/zpodweb-endpoint-usage.png)
+
+## Access
+
+**Access** replaces the Users and Groups pages (old `/users` links redirect), so who has access, and to what, lives on one page:
+
+| Tab | What it shows |
+| --- | --- |
+| **Overview** | User and group tiles; a tile opens the Users tab filtered |
+| **Users** | Superadmins create, edit, enable, disable and delete users, reset their API token, and set their [Max zPods](../admin/users.md#per-user-zpod-quota); each user's zPods against their quota, footprint and deploys, with stale and never-logged-in tags. Other users see and edit only their own profile |
+| **Groups** | Group cards with their grants and members' activity, and a preview of who loses what before a remove or delete |
+| **Grants** | Edit access from one user's or group's side: a switch per endpoint and a none / user / admin / owner choice per zPod, with what comes through a group shown beside it |
+| **Endpoints matrix**, **zPods matrix** | Every user or group against every endpoint or zPod |
+| **Access Map** | Pick a user or a group and see everything it reaches, and through which group |
+
+![zpodweb Access Map](../../img/zpodweb/zpodweb-access-map.png)
+
+These pages match the `zcli user`, `zcli group`, `zcli zpod permission` and `zcli endpoint permission` commands. See [Users, groups & permissions](../admin/users.md).
 
 ## Manual deployment
 
@@ -148,7 +236,18 @@ docker compose up -d --build
 
 Open `http://localhost:8500` (or the port set in `ZPODWEB_DEFAULT_UI_PORT`).
 
-See the [zpodweb README](https://github.com/zPodFactory/zpodweb#production-deployment-docker) for development setup (`npm run dev`) and environment variables.
+The main `.env` variables:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ZPODWEB_DEFAULT_ZPODFACTORY_NAME` | `zPodFactory` | Target name shown in the login form |
+| `ZPODWEB_DEFAULT_ZPODFACTORY_API_URL` | | zPod API URL pre-filled in the login form |
+| `ZPODWEB_DEFAULT_ZPODFACTORY_API_TOKEN` | | API token pre-filled in the login form |
+| `ZPODWEB_DEFAULT_UI_PORT` | `8500` | Port zpodweb listens on |
+| `ZPODWEB_PREFECT_UI_URL` | unset | The engine's Prefect UI, for the **Open in Prefect** links. Unset: the URL the factory reports |
+| `ZPODWEB_PROFILE_MARKETPLACE_URL` | the public [zPodProfiles](https://github.com/zPodFactory/zPodProfiles) | The profile marketplace catalog |
+
+Variables are read at build time: rebuild (`docker compose up -d --build`) after changing one. See the [zpodweb README](https://github.com/zPodFactory/zpodweb#production-deployment-docker) for the development setup (`npm run dev`).
 
 ## Source repository
 

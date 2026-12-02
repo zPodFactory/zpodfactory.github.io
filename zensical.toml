@@ -46,9 +46,9 @@ nav = [
     { "Broadcom download token" = "guide/admin/broadcom-download-token.md" },
     { "Endpoints" = "guide/admin/endpoints.md" },
     { "Profiles" = "guide/admin/profiles.md" },
+    { "Metrics & usage" = "guide/admin/metrics.md" },
     { "Endpoint OVA staging" = "guide/admin/endpoint-ova-staging.md" },
     { "Upgrading" = "guide/admin/upgrade.md" },
-    { "zcore migration" = "guide/admin/zcore-migration.md" },
     { "Troubleshooting" = "guide/admin/troubleshooting.md" },
   ] },
   { "Extensibility" = [

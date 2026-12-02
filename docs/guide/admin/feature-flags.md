@@ -10,13 +10,17 @@ Operators manage all of them with the same CLI or API:
 ```bash
 zcli setting list
 zcli setting update  <name> -v <value>                    # change a setting that already exists
-zcli setting create  -n <name> -v <value> [-d "<text>"]   # add one that is not seeded
+zcli setting create  -n <name> -v <value> -d "<text>"     # add one that is not seeded
 zcli setting delete  <name>
 ```
 
 ![zcli setting list](../../img/zcli_setting_list.svg)
 
 Settings are read at the point of use — changes take effect on the next operation, with no restart required.
+
+Every authenticated user can read the settings, with secrets masked: `zpodfactory_broadcom_download_token` and `ff_unique_zpod_password` read `********`, and `license_*` keys read `AAAAA-…-EEEEE` for everyone but superadmins. Since zpodcore 0.99.0, `GET /settings/registry` lists every setting zPodFactory knows (type, default, what reads it), and `GET /settings/retention` shows what each retention setting keeps and what a new value would delete. The Web UI's **Settings** page is built on both: settings in groups (Core, Retention, Feature flags, Licenses, Custom), with search, typed values, a **modified** badge with Reset, and the retention preview.
+
+![zpodweb Settings page](../../img/zpodweb/zpodweb-settings.png)
 
 ## Seeded at startup
 
@@ -37,15 +41,23 @@ Neither pass ever overwrites a row that already exists, so a value you changed i
 | `zpodfactory_fqdn_reserved_chars` | `8` | [Core settings](#zpodfactory_fqdn_reserved_chars) |
 | `zpodfactory_zpod_disk_max_gb` | `2048` | [zcore storage](#zpodfactory_zpod_disk_max_gb) |
 | `zpodfactory_datastore_min_free_pct` | `15` | [zcore storage](#zpodfactory_datastore_min_free_pct) |
+| `ff_usage_collect` | `true` | [Metrics and activity log](#ff_usage_collect) |
+| `zpodfactory_metrics_keep_5m_days` | `14` | [Metrics and activity log](#zpodfactory_metrics_keep_days) |
+| `zpodfactory_metrics_keep_1h_days` | `180` | [Metrics and activity log](#zpodfactory_metrics_keep_days) |
+| `zpodfactory_metrics_keep_1d_days` | `1825` | [Metrics and activity log](#zpodfactory_metrics_keep_days) |
+| `zpodfactory_events_keep_days` | `0` (forever) | [Metrics and activity log](#zpodfactory_events_keep_days) |
+| `zpodfactory_events_keep_step_days` | `180` | [Metrics and activity log](#zpodfactory_events_keep_step_days) |
+| `zpodfactory_stats_exclude_prefixes` | `e2e-` | [Metrics and activity log](#zpodfactory_stats_exclude_prefixes) |
+| `zpodfactory_zpod_old_days` | `0` (off) | [Metrics and activity log](#zpodfactory_zpod_old_days) |
 | `ff_esxi_hostname_is_fqdn` | `true` | [Component deployment](#ff_esxi_hostname_is_fqdn) |
-| `ff_endpoint_ova_staging` | `false` | [Component deployment](#ff_endpoint_ova_staging) |
+| `ff_endpoint_ova_staging` | `true` | [Component deployment](#ff_endpoint_ova_staging) |
 | `ff_reuse_zpod_password` | `false` | [zPod creation](#ff_reuse_zpod_password) |
 | `ff_nsx_clean_orphan_ports` | `false` | [zPod destroy](#ff_nsx_clean_orphan_ports) |
 
-Every other setting below is **on-demand**: it does not exist until you `create` it, and the default behavior applies while it is absent. Per-object settings (`license_<component>-<version>`, `ff_max_zpods_<username>`, `ff_zpod_<zpod_name>_subnet`) are always on-demand since their name depends on your data.
+Every other setting below is **on-demand**: it does not exist until you `create` it, and the default behavior applies while it is absent. Per-object settings (`license_<component>-<version>`, `ff_zpod_<zpod_name>_subnet`) are always on-demand since their name depends on your data.
 
 !!! info "Truthiness"
-    Most boolean flags require the literal string `"true"` (lowercase). Anything else (`"True"`, `"1"`, `"yes"`) is treated as off. A few flags (noted below) treat any non-empty string as on.
+    Boolean flags require the string `"true"`. Anything else (`"1"`, `"yes"`, an empty value) is treated as off. Most flags want it lowercase; `ff_esxi_hostname_is_fqdn` and `ff_usage_collect` accept any case.
 
 ## Core settings
 
@@ -103,12 +115,12 @@ DNS accepts names up to 253 characters, so without this check the name would res
 License key applied automatically after the matching component is deployed. Supports vCenter and NSX keys; several NSX keys can be configured.
 
 - **Seeded:** no (per-component, on-demand)
-- **Value:** license key string
-- **Example:** `zcli setting create -n license_vcsa-8.0u3 -v "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"`
+- **Value:** license key string; only superadmins read it in clear (`AAAAA-…-EEEEE` for everyone else)
+- **Example:** `zcli setting create -n license_vcsa-8.0u3 -v "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" -d "vCenter 8.0u3 license"`
 
 ## zcore storage
 
-Since zpodcore 0.9.0, zPod owners can add, grow and remove virtual disks on their zPod's zcore (see [Storage and NFS](../user/storage.md)). Two seeded settings bound what they can consume.
+zPod owners can add, grow and remove virtual disks on their zPod's zcore (see [Storage and NFS](../user/storage.md)). Two seeded settings bound what they can consume.
 
 ### `zpodfactory_zpod_disk_max_gb`
 
@@ -129,10 +141,66 @@ Each check writes one line to the run's log.
 
 - **Seeded:** yes, default `15`
 - **Value:** whole-number percentage
-- **Example:** `zcli setting update zpodfactory_datastore_min_free_pct -v 10`
+- **Example:** `zcli setting update zpodfactory_datastore_min_free_pct -v 10`; `0` turns the check off
 
-!!! warning "Behavior change in 0.9.0"
-    Before 0.9.0, a deploy did not check free space on the datastore. A deploy that worked on 0.8 can now fail on a nearly full datastore. To get the 0.8 behavior back, set this setting to `0`.
+## Metrics and activity log
+
+The engine samples every endpoint's vCenter and the appliance itself every 5 minutes, and each zPod keeps an [activity log](../user/zpods.md#activity-log). These settings switch the collection on or off, bound how long the data is kept, and shape the [statistics](metrics.md). All are seeded; an existing value is kept on upgrade.
+
+### `ff_usage_collect`
+
+Turns the 5-minute `usage_collect` flow's vCenter reads on or off. When off, the flow still samples the appliance (CPU, memory, library free space) and completes, but no endpoint or zPod usage is collected, and the Usage views stop moving.
+
+- **Seeded:** yes, default `true`
+- **Value:** `"true"` (any case) to collect
+- **Example:** `zcli setting update ff_usage_collect -v false`
+
+### `zpodfactory_metrics_keep_*_days` { #zpodfactory_metrics_keep_days }
+
+How long the usage samples are kept, per resolution. The 5-minute samples are rolled up into hourly rows every hour, and the hourly rows into daily rows at midnight UTC, when the retentions are applied too.
+
+| Setting | Keeps | Default |
+| --- | --- | --- |
+| `zpodfactory_metrics_keep_5m_days` | the 5-minute samples (the `24h` range) | `14` days |
+| `zpodfactory_metrics_keep_1h_days` | the hourly rollups (`7d`, `30d`) | `180` days |
+| `zpodfactory_metrics_keep_1d_days` | the daily rollups (`90d`, `12m`, `all`) | `1825` days (5 years) |
+
+- **Seeded:** yes
+- **Value:** whole number of days
+- **Example:** `zcli setting update zpodfactory_metrics_keep_5m_days -v 7`
+
+`GET /settings/retention`, and the Web UI's Settings page, show how many rows each setting keeps, the oldest, their size, and what a new value would delete before you change it.
+
+### `zpodfactory_events_keep_days`
+
+How long a zPod's activity log keeps its events (actions, operations, status changes). `0` keeps them forever.
+
+- **Seeded:** yes, default `0`
+- **Value:** whole number of days
+
+### `zpodfactory_events_keep_step_days`
+
+How long the activity log keeps the per-task **steps** of an operation, which are by far its largest part. Past it, the operation stays with its outcome and duration, without its timeline.
+
+- **Seeded:** yes, default `180`
+- **Value:** whole number of days
+
+### `zpodfactory_stats_exclude_prefixes`
+
+Comma-separated name prefixes. zPods and users whose name starts with one of them are left out of every `/stats` answer, with their deploys, engine runs and usage, so test zPods don't skew the figures. The default leaves out the [e2e suite](https://github.com/zPodFactory/zpodcore/tree/main/e2e)'s `e2e-` zPods and users. An empty value counts everything.
+
+`include_excluded=true` on a `/stats` route, or the switch on the Web UI's Metrics page, counts them anyway. Endpoint capacity and usage always count every VM, since those VMs really use the cluster.
+
+- **Seeded:** yes, default `e2e-`
+- **Value:** comma-separated prefixes, e.g. `e2e-,qa-`
+
+### `zpodfactory_zpod_old_days`
+
+A zPod live longer than this many days raises an **Old zPod** notice in the attention inbox (`/stats/attention`, the Dashboard), and the Web UI colours zPod ages on a heat scale up to it. `0`, a missing or an invalid value never raise it.
+
+- **Seeded:** yes, default `0` (off)
+- **Value:** whole number of days
+- **Example:** `zcli setting update zpodfactory_zpod_old_days -v 30`
 
 ## Feature flags: zPod creation
 
@@ -141,8 +209,8 @@ Each check writes one line to the run's log.
 Forces every new zPod to use this exact password instead of a randomly generated one.
 
 - **Seeded:** no (on-demand)
-- **Value:** any non-empty string (the literal password)
-- **Example:** `zcli setting create -n ff_unique_zpod_password -v "VMware1!"`
+- **Value:** any non-empty string (the literal password); a secret, so `zcli setting list` and `/settings` show `********`
+- **Example:** `zcli setting create -n ff_unique_zpod_password -v "VMware1!" -d "Password for every new zPod"`
 
 !!! warning "VMware password requirements"
 
@@ -164,7 +232,7 @@ Non-superadmin users must name their zPods `<username>-<anything>`. Superadmins 
 
 - **Seeded:** no (on-demand)
 - **Value:** `"true"` to enable
-- **Example:** `zcli setting create -n ff_restrict_zpod_with_username_prefix -v true`
+- **Example:** `zcli setting create -n ff_restrict_zpod_with_username_prefix -v true -d "zPod names start with the owner's username"`
 
 ### `ff_default_config_scripts`
 
@@ -172,7 +240,7 @@ Comma-separated list of config-script names auto-applied to new zPods that do no
 
 - **Seeded:** no (on-demand)
 - **Value:** comma-separated string, no spaces (e.g. `vdsnsx,sample`)
-- **Example:** `zcli setting create -n ff_default_config_scripts -v "vdsnsx"`
+- **Example:** `zcli setting create -n ff_default_config_scripts -v "vdsnsx" -d "Default config scripts for new zPods"`
 - See [Config scripts](../extensibility/config-scripts.md) for details.
 
 ### `ff_zpod_default_profile`
@@ -181,7 +249,7 @@ Default profile for `zcli zpod create` when `--profile/-p` is omitted. If unset,
 
 - **Seeded:** no (on-demand)
 - **Value:** profile name
-- **Example:** `zcli setting create -n ff_zpod_default_profile -v base`
+- **Example:** `zcli setting create -n ff_zpod_default_profile -v base -d "Default profile"`
 
 ### `ff_max_zpods_per_user`
 
@@ -189,16 +257,9 @@ Cap on how many active zPods a non-superadmin user can own. `0`, missing, or non
 
 - **Seeded:** no (on-demand)
 - **Value:** positive integer
-- **Example:** `zcli setting create -n ff_max_zpods_per_user -v 3`
+- **Example:** `zcli setting create -n ff_max_zpods_per_user -v 3 -d "zPods per user"`
 
-### `ff_max_zpods_<username>`
-
-Per-user override of `ff_max_zpods_per_user`. When set, it fully replaces the global value for that user — including `0`/invalid, which means unlimited for that user. Superadmins are still exempt.
-
-- **Seeded:** no (per-user, on-demand)
-- **Value:** positive integer; `0`/invalid ⇒ unlimited for this user
-- **Example:** `zcli setting create -n ff_max_zpods_alice -v 10`
-- **Example (grant unlimited):** `zcli setting create -n ff_max_zpods_bob -v 0`
+A user's own quota overrides this value: see [Per-user zPod quota](users.md#per-user-zpod-quota).
 
 ## Feature flags: zPod networking
 
@@ -208,17 +269,17 @@ Pin a specific zPod to a custom primary `/24` subnet instead of letting the engi
 
 - **Seeded:** no (per-zPod, on-demand)
 - **Value:** CIDR string (e.g. `10.96.42.0/24`)
-- **Example:** `zcli setting create -n ff_zpod_lab01_subnet -v 10.96.42.0/24`
+- **Example:** `zcli setting create -n ff_zpod_lab01_subnet -v 10.96.42.0/24 -d "Subnet for zPod lab01"`
 
 ## Feature flags: component deployment
 
 ### `ff_esxi_hostname_is_fqdn`
 
-For ESXi components, set the hostname to the full FQDN (`<short>.<domain>`) instead of the short name during OVF deploy. This is what [William Lam](https://williamlam.com/) VMware ESXi templates expect, which is why it is now **on by default**.
+For ESXi components, set the hostname to the full FQDN (`<short>.<domain>`) instead of the short name during OVF deploy. This is what [William Lam](https://williamlam.com/) VMware ESXi templates expect, which is why it is **on by default**.
 
 - **Seeded:** yes, default `true`
-- **Value:** any non-empty string is on (no `"true"` requirement)
-- **Disable:** `zcli setting update ff_esxi_hostname_is_fqdn -v ""` — an empty value is off. Deleting the row re-enables it at the next API restart.
+- **Value:** `"true"` (any case) is on, anything else is off
+- **Disable:** `zcli setting update ff_esxi_hostname_is_fqdn -v false`. Deleting the row re-enables it at the next API restart.
 
 ### `ff_component_wait_for_status`
 
@@ -226,15 +287,15 @@ When adding an **NSX Manager** component, the post-script step already waits for
 
 - **Seeded:** no (on-demand)
 - **Value:** `"true"` to enable
-- **Example:** `zcli setting create -n ff_component_wait_for_status -v true`
+- **Example:** `zcli setting create -n ff_component_wait_for_status -v true -d "Wait for the NSX cluster to be fully up"`
 
 ### `ff_endpoint_ova_staging`
 
-Stage L1 OVAs once as VM templates on the endpoint vCenter and clone them for each deployment instead of re-uploading the full OVA every time. Experimental; off by default. Any staging or clone failure falls back to the direct OVA import, so enabling it cannot break a deployment on its own.
+Stage L1 OVAs once as VM templates on the endpoint vCenter and clone them for each deployment instead of re-uploading the full OVA every time. On by default. Any staging or clone failure falls back to the direct OVA import, so it cannot break a deployment on its own.
 
-- **Seeded:** yes, default `false`
+- **Seeded:** yes, default `true`
 - **Value:** `"true"` to enable
-- **Example:** `zcli setting update ff_endpoint_ova_staging -v true`
+- **Opt out:** `zcli setting update ff_endpoint_ova_staging -v false`
 
 See [Endpoint OVA staging](endpoint-ova-staging.md) for architecture and operating notes.
 

@@ -4,3 +4,4 @@ site/**
 .cache/
 __pycache__/
 *.pyc
+scripts/*.local.json

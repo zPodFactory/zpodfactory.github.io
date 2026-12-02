@@ -20,7 +20,8 @@ inline-select-svg MkDocs plugin is gone, since Zensical has no plugin support):
 
 Idempotent: re-running re-embeds a freshly subset font and re-asserts dimensions.
 
-Usage:  python scripts/prepare_zcli_svgs.py
+Usage:  python scripts/prepare_zcli_svgs.py [docs/img/zcli_x.svg ...]
+        With no argument, every docs/img/zcli_*.svg is processed; with files, only those.
 Requires: fonttools, brotli  (pip install fonttools brotli)
 """
 from __future__ import annotations
@@ -29,6 +30,7 @@ import base64
 import glob
 import html
 import io
+import json
 import os
 import re
 import sys
@@ -61,11 +63,12 @@ SVG_TAG_RE = re.compile(r"<svg\b[^>]*>")
 VIEWBOX_RE = re.compile(r'viewBox="\s*[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)\s*"')
 
 TERMINAL_TEXT_RE = re.compile(
-    r'<text[^>]*class="(terminal-\d+-r(\d))"[^>]*x="([\d.]+)"[^>]*y="([\d.]+)"'
+    r'<text[^>]*class="(terminal-\d+-r(\d+))"[^>]*x="([\d.]+)"[^>]*y="([\d.]+)"'
     r'(?:[^>]*textLength="([\d.]+)")?[^>]*>([^<]*)</text>'
 )
 TERMINAL_LINE_HEIGHT = 24.4
 TERMINAL_TRIM_PAD = 18
+TERMINAL_DESCENT = 4.4
 # Rich terminal chrome layout (matches save_svg output).
 TERMINAL_CONTENT_X = 9
 TERMINAL_CONTENT_Y = 41
@@ -103,7 +106,11 @@ def content_bounds(svg: str) -> tuple[int, int] | None:
         max_y = max(max_y, y + TERMINAL_LINE_HEIGHT)
     if not found:
         return None
-    return round(max_x + TERMINAL_TRIM_PAD), round(max_y + TERMINAL_TRIM_PAD)
+    # Text y is a baseline inside the content group, which Rich translates by
+    # (TERMINAL_CONTENT_X, TERMINAL_CONTENT_Y); a line ends TERMINAL_DESCENT below
+    # its baseline. max_y is baseline + one line height, so take that back off.
+    bottom = max_y - TERMINAL_LINE_HEIGHT + TERMINAL_DESCENT + TERMINAL_CONTENT_Y
+    return round(max_x + TERMINAL_TRIM_PAD), round(bottom + TERMINAL_BOTTOM_PAD)
 
 
 def fit_svg_to_content(svg: str) -> str:
@@ -193,6 +200,122 @@ def fix_text_lengths(svg: str) -> str:
     return TEXT_WITH_LENGTH_RE.sub(repl, svg)
 
 
+# Lab-specific names (the hosting provider's hosts, IDs and name) never appear in the
+# docs. They live in a local, untracked file, scripts/anonymize.local.json:
+#   {"replace": [["<regex>", "<anonymous text>"], ...],   applied in order, ignoring case
+#    "domains": [["<provider domain>", "fqdn.com"]],      <label>.<domain>, same length
+#    "words":   [["<Name>", "<Name>"], ...]}               case-sensitive fallbacks
+# Every <text> of every zcli SVG (the unsanitized ones too) is rewritten. A text whose
+# length changes gets its textLength rescaled: a longer value runs into its cell's
+# trailing spaces, which are separate <text> elements, so the columns stay aligned.
+ANONYMIZE_CONFIG = os.path.join(os.path.dirname(__file__), "anonymize.local.json")
+
+
+def _load_anonymize_rules() -> list:
+    try:
+        cfg = json.load(open(ANONYMIZE_CONFIG, encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    rules = [(re.compile(pat, re.I), rep) for pat, rep in cfg.get("replace", [])]
+    for old, new in cfg.get("domains", []):
+        # <label>.<old domain> -> <label, trimmed to keep the length>.<new domain>
+        trim = len(new) - len(old)
+        rules.append((
+            re.compile(r"([a-z0-9-]+)\." + re.escape(old), re.I),
+            lambda m, new=new, trim=trim: (m.group(1)[:-trim] if trim > 0 else m.group(1)) + "." + new,
+        ))
+    for old, new in cfg.get("words", []):
+        rules.append((re.compile(re.escape(old)), new))
+    return rules
+
+
+ANONYMIZE_RULES = _load_anonymize_rules()
+
+
+def anonymize_provider_text(text: str) -> str:
+    for pattern, rep in ANONYMIZE_RULES:
+        text = pattern.sub(rep, text)
+    return text
+
+
+TEXT_ELEMENT_RE = re.compile(r"(<text\b[^>]*>)([^<]*)(</text>)")
+TEXT_X_RE = re.compile(r'\bx="([\d.]+)"')
+TEXT_Y_RE = re.compile(r'\by="([\d.]+)"')
+TEXT_LENGTH_RE = re.compile(r'textLength="([\d.]+)"')
+
+
+def _fit(old: str, new: str) -> str:
+    """Keep a padded text's width: re-center (or left-align) the new value in the old padding."""
+    core = new.strip()
+    width = len(old)
+    if len(core) > width or old.strip() == old:
+        return new
+    lead = len(old) - len(old.lstrip())
+    trail = len(old) - len(old.rstrip())
+    if lead and trail:
+        left = (width - len(core)) // 2
+        return "\u00a0" * left + core + "\u00a0" * (width - left - len(core))
+    return "\u00a0" * lead + core + "\u00a0" * (width - lead - len(core))
+
+
+def anonymize_provider(svg: str) -> str:
+    """Rewrite lab-specific names line by line. A value that changes length shifts the
+    rest of its run of text, and the next run of spaces absorbs the difference, so
+    the borders and columns after it stay where they were."""
+    if not ANONYMIZE_RULES:
+        return svg
+    elems = []
+    for m in TEXT_ELEMENT_RE.finditer(svg):
+        tag = m.group(1)
+        x, y, tl = TEXT_X_RE.search(tag), TEXT_Y_RE.search(tag), TEXT_LENGTH_RE.search(tag)
+        if not (x and y):
+            continue
+        text = html.unescape(m.group(2))
+        elems.append({"span": m.span(), "tag": tag, "end": m.group(3), "text": text, "orig": text,
+                      "x": float(x.group(1)), "y": y.group(1),
+                      "cw": float(tl.group(1)) / len(text) if tl and text else 12.2,
+                      "tl": tl is not None})
+    lines: dict[str, list] = {}
+    for e in elems:
+        lines.setdefault(e["y"], []).append(e)
+    for line in lines.values():
+        line.sort(key=lambda e: e["x"])
+        pending, shift, prev_end = 0, 0.0, None
+        for e in line:
+            orig_x, orig_len = e["x"], len(e["text"])
+            if pending:
+                # Rich leaves a cell's padding out: it shows as a gap between elements.
+                gap = orig_x - prev_end if prev_end is not None else 0.0
+                if gap > 0.5 and gap >= pending * e["cw"] - 0.5:
+                    pending, shift = 0, 0.0
+                elif not e["text"].strip() and len(e["text"]) - pending >= 1:
+                    e["text"] = "\u00a0" * (len(e["text"]) - pending)
+                    e["x"] += shift
+                    pending, shift = 0, 0.0
+                    prev_end = orig_x + orig_len * e["cw"]
+                    continue
+                else:
+                    e["x"] += shift
+            prev_end = orig_x + orig_len * e["cw"]
+            new = anonymize_provider_text(e["text"])
+            if new == e["text"]:
+                continue
+            new = _fit(e["text"], new)
+            delta = len(new) - len(e["text"])
+            e["text"] = new
+            pending += delta
+            shift += delta * e["cw"]
+    changed = [e for e in elems if e["text"] != e["orig"] or TEXT_X_RE.search(e["tag"]).group(1) != f'{e["x"]:g}']
+    for e in sorted(changed, key=lambda e: e["span"][0], reverse=True):
+        tag = TEXT_X_RE.sub(f'x="{round(e["x"], 1):g}"', e["tag"], count=1)
+        if e["tl"]:
+            tag = TEXT_LENGTH_RE.sub(f'textLength="{e["cw"] * len(e["text"]):.1f}"', tag, count=1)
+        body = html.escape(e["text"], quote=False).replace("\u00a0", "&#160;").replace(" ", "&#160;")
+        a, b = e["span"]
+        svg = svg[:a] + tag + body + e["end"] + svg[b:]
+    return svg
+
+
 # Intentionally left as captured from zcli (no redaction).
 UNSANITIZED_SVGS = frozenset({
     "zcli_endpoint_list.svg",
@@ -207,13 +330,7 @@ def sanitize_zcli_svg(svg: str, filename: str) -> str:
     svg = SSH_KEY_VALUE_RE.sub(OBFUSCATED_SSH, svg)
     svg = _redact_zpod_passwords(svg)
 
-    svg = re.sub(r"pcc-\d+-\d+-\d+-\d+\.ovh\.com", "pcc-example.ovh.com", svg)
     svg = re.sub(r"pcc-\d+-\d+-\d+-\d+_datacenter\d+", "pcc-example_datacenter1", svg)
-    svg = re.sub(
-        r"zpodfactory@pcc-[^<]+\.ovh\.com",
-        "zpodfactory@pcc-example.ovh.com",
-        svg,
-    )
 
     svg = svg.replace("tsugliani@z42.sh", "user@example.com")
     svg = svg.replace(">tsugliani<", ">example-user<")
@@ -253,10 +370,14 @@ def sanitize_zcli_svgs(svg_paths: list[str]) -> int:
         basename = os.path.basename(path)
         if not basename.startswith("zcli_"):
             continue
-        if basename in UNSANITIZED_SVGS:
-            continue
         data = open(path, encoding="utf-8").read()
-        new = sanitize_zcli_svg(data, basename)
+        if basename in UNSANITIZED_SVGS:
+            new = anonymize_provider(data)
+            if new != data:
+                open(path, "w", encoding="utf-8").write(new)
+                changed += 1
+            continue
+        new = anonymize_provider(sanitize_zcli_svg(data, basename))
         if path.endswith("zcli_setting_list.svg"):
             new = fit_svg_to_content(new)
         if new != data:
@@ -304,7 +425,7 @@ def add_dimensions(svg: str) -> str:
 
 
 def main() -> int:
-    svg_paths = sorted(glob.glob(SVG_GLOB))
+    svg_paths = sorted(sys.argv[1:]) or sorted(glob.glob(SVG_GLOB))
     if not svg_paths:
         print("No zcli_*.svg files found", file=sys.stderr)
         return 1

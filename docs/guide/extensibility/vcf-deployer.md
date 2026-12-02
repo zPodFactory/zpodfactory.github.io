@@ -87,7 +87,7 @@ Full terminal recording of an end-to-end run (zPod provision through SDDC deploy
 
 VCF deployments need a **zPodFactory profile** aligned with the **VCF JSON template** (host count, ESXi version, `vcfinstaller` component). Example profile shape:
 
-- **`zcore-*`** — core appliance (DNS, routing, NFS); legacy profiles may still use `zbox-*`
+- **`zcore-*`** — core appliance (DNS, routing, NFS)
 - **`esxi-*`** — one or more nested ESXi hosts (CPU, memory, vNICs, vDisks per host)
 - **`vcfinstaller-*`** — VCF Installer / SDDC Manager appliance
 

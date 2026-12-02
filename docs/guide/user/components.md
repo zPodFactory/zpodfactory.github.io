@@ -88,10 +88,10 @@ Example:
 
 ## Placement and network
 
-!!! info
-    zpodcore **0.9.2** or later. In the Web UI, the **Add component** dialog and the profile editor have the same options in a folded **Placement & network** section.
+!!! info "In the Web UI"
+    The **Add component** dialog and the profile editor have the same options in a folded **Placement & network** section.
 
-By default, a component is deployed where its library entry says (nested in the zPod's vCenter, or on the endpoint next to zcore), on the zPod's management network, with the address `host_id` gives it. A component add or a [profile](../admin/profiles.md) item can change that. With none of these options, components deploy exactly as before.
+By default, a component is deployed where its library entry says (nested in the zPod's vCenter, or on the endpoint next to zcore), on the zPod's management network, with the address `host_id` gives it. A component add or a [profile](../admin/profiles.md) item can change that.
 
 Where the component lands decides which options apply and where its address comes from:
 
@@ -258,23 +258,21 @@ The connection goes from your workstation to the NSX T0, through the T1 static r
 
 ### What it looks like in zpodweb
 
-The zPod detail page in [zpodweb](web-ui.md) draws where each component landed. Here is the `demo` zPod at the end of the example, with two more ESXi hosts on tagged deploy networks:
+The zPod page in [zpodweb](web-ui.md) draws where each component landed. The `demo` zPod of this example ends up with these addresses:
 
 | Component | Network | Address |
 | --- | --- | --- |
 | `vcsa`, `esxi11`, `esxi12`, `esxi13` | mgmt, untagged | `10.96.42.10` to `.13` |
-| `esxi71` | VLAN 64 (`--vlan-id 64 --host-id 71`) | `10.96.42.71` |
-| `esxi200` | VLAN 192 (`--vlan-id 192 --host-id 200`) | `10.96.42.200` |
 | `zbox42` | `net42`, VLAN 42, through `NETWORK42` | `192.168.42.10` |
 
-[![zpodweb Network Topology card for the demo zPod: the T0 and zPod-demo-tier1, the T1 static routes to zcore including 192.168.42.0/24 for net42, zcore's interfaces by kind with eth1.42 under USER, and the components, with VLAN badges on esxi71, esxi200 and zbox42](../../img/zpodweb/zpodweb-topology-demo-net42.png)](../../img/zpodweb/zpodweb-topology-demo-net42.png)
+The screenshots below show the same layers on another zPod, whose user network is `VKS-APPS`, `10.242.0.0/22` on VLAN 242. Its **Topology** tab shows:
 
-It is the [diagram above](#example-a-zbox-on-its-own-vlan), as zpodweb draws it:
+[![zpodweb Topology tab: the T0 and zPod-stats912-tier1, the T1 static routes to zcore including 10.242.0.0/22 for VKS-APPS, highlighted, zcore and the components](../../img/zpodweb/zpodweb-topology-demo-net42.png)](../../img/zpodweb/zpodweb-topology-demo-net42.png)
 
-- **NSX T1** (`zPod-demo-tier1`): besides the zPod's three `/26`, it has the static route that step 1 wrote: `192.168.42.0/24 → 10.96.42.2 (net42, user)`.
-- **zcore**: its interfaces are grouped by kind: the zPod's networks, zcore's own VLANs 10, 20 and 30, and under **USER** `eth1.42`, `192.168.42.1/24`, VLAN 42, `global`.
-- **Components**: one tile per component. A component on a tagged network gets a VLAN badge (`VLAN 64`, `VLAN 192`), with the network's name for a user network (`VLAN 42 · net42`). Untagged components have none.
+- **NSX T1**: besides the zPod's three `/26`, it has the static route that advertising the user network wrote (step 1), highlighted: here `10.242.0.0/22 → 10.60.159.2 (VKS-APPS, user)`; for the example, `192.168.42.0/24 → 10.96.42.2 (net42, user)`.
+- **zcore**: unfold its box to list its interfaces by kind: the zPod's networks, zcore's own VLANs 10, 20 and 30, and under **USER** the user network's VLAN interface (`eth1.42`, `192.168.42.1/24`, VLAN 42, `global` in the example). See [Networks › Topology tab](networks.md#topology-tab).
+- **Components**: one tile per component. A component on a tagged network gets a VLAN badge, with the network's name for a user network (`VLAN 42 · net42`). Untagged components have none.
 
-The **Networks** card lists the same networks as a table, all three groups expanded here: the zPod's four networks, zcore's VLANs 10, 20 and 30, and `net42`, routed `GLOBAL`:
+The **Networks & DNS** tab lists the same networks. The zPod's four networks and zcore's VLANs 10, 20 and 30 start folded to a summary line, and the user network is listed, routed `GLOBAL`:
 
-[![zpodweb Networks card for the demo zPod: mgmt, vlan64, vlan128 and vlan192 routed GLOBAL, zcore's vlan10, vlan20 and vlan30 LOCAL, and the user network net42 on VLAN 42, 192.168.42.0/24, gateway 192.168.42.1, routed GLOBAL, all ACTIVE](../../img/zpodweb/zpodweb-networks-demo-net42.png)](../../img/zpodweb/zpodweb-networks-demo-net42.png)
+[![zpodweb Networks card: the zPod and zcore groups folded to their summary, and the user network VKS-APPS on VLAN 242, 10.242.0.0/22, gateway 10.242.0.1, routed GLOBAL, ACTIVE](../../img/zpodweb/zpodweb-networks-demo-net42.png)](../../img/zpodweb/zpodweb-networks-demo-net42.png)

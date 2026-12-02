@@ -24,6 +24,11 @@ The API is usually consumed through the SDK or CLI rather than directly.
 | `/zpods/{id}/disks` | Virtual disks of the zcore VM: add, grow, remove. Changes run as zPod Engine flows; follow them at `GET /zpods/{id}/disks/runs/{flow_run_id}` |
 | `/zpods/{id}/storages` | zcore filesystems under `/FILER`: create, adopt, grow, delete, folders |
 | `/zpods/{id}/nfs` | NFS exports and their clients, and the server status. See [Storage and NFS](../guide/user/storage.md#api) |
+| `/zpods/{id}/events` | A zPod's activity log: `after_id` to poll, `before_id` to page back, `kind`, `action`; `/events/{event_id}` for one operation with its steps, `/events/log` as syslog-style lines. See [Activity log](../guide/user/zpods.md#activity-log) |
+| `/zpods/{id}/usage` | A zPod's VMs as last collected (`refresh=true` reads vCenter now); `/usage/history` for their series. See [Usage](../guide/user/zpods.md#usage) |
+| `/stats/*` | Instance, library, engine and endpoint statistics, the attention inbox and versions. See [Metrics & usage](../guide/admin/metrics.md#api) |
+| `GET /settings/registry`, `GET /settings/retention` | Every setting zPodFactory knows with its type and default; what each retention setting keeps and would delete |
+| `PATCH /users/{id}` with `max_zpods` | A user's own zPod quota (superadmin). See [Per-user zPod quota](../guide/admin/users.md#per-user-zpod-quota) |
 
 SDK and CLI updates are published to PyPI. Regenerating the SDK from a running instance means fetching the current OpenAPI spec and rebuilding `zpodsdk` — a multi-step workflow that also has to run in the right container context.
 
@@ -40,44 +45,55 @@ just zpodsdk-update
 ### just commands
 
 ```bash
-❯ just
-Commands:
-    alembic *args               # Run alembic command in zpodapi container
-    alembic-downgrade rev="-1"  # Downgrade database schema -1
-    alembic-revision message='update' # Generate alembic revision
-    alembic-upgrade rev="head"  # Upgrade database schema to head
-    zcli *args                  # Run zcli command
-    zcore-transition            # Migrate profiles from zbox-* to zcore-*
-    zpod-release version        # Create a release version
-    zpod-update version         # Update to a release version
-    zpod-runtests               # Run all subproject unit tests locally
-    zpodapi-coverage            # Generate coverage docs
-    zpodapi-exec *args="bash"   # Connect to zpodapi container and run command
-    zpodapi-generate-openapi    # Generate openapi json
-    zpodapi-pytest *args        # Run pytest in zpodapi
-    zpodcore-start              # Start Docker Environment
-    zpodcore-start-background   # Start Docker Environment in background
-    zpodcore-stop               # Stop Docker Environment
-    zpodengine-cmd *args        # Manually Run Command
-    zpodengine-deploy-all       # Deploy all Flows
-    zpodengine-prefect *args    # Manually Run Prefect Command
-    zpodengine-run *args="bash" # Run command using zpodengine container
-    zpodsdk-update              # Update zpodsdk
+❯ just --list
+Available recipes:
+    alembic *args                      # Run alembic command in zpodapi container
+    alembic-downgrade rev="-1"         # Downgrade database schema -1
+    alembic-revision message='update'  # Generate alembic revision
+    alembic-upgrade rev="head"         # Upgrade database schema to head
+    zcli *args                         # Run zcli command
+    zcore-transition                   # Migrate all profiles from zbox-* to the new zcore component
+    zpod-release version *args         # Cut a release: changelog heading, version markers, pretest, commit, tag, push
+    zpod-release-check                 # What a cut checks between releases
+    zpod-runtests                      # Run all subproject unit tests locally (no docker)
+    zpod-update target="main" force="" # Update the stack to main, a release (0.99.0) or any git ref; force: even with deploys running
+    zpodapi-coverage                   # Generate coverage docs
+    zpodapi-exec *args="bash"          # Connect to zpodapi container and run command
+    zpodapi-generate-openapi           # Generate openapi json
+    zpodapi-pytest *args               # Run pytest in zpodapi
+    zpodcore-db-dump                   # Dump the whole database to ./zpodcore-db-<UTC timestamp>.sql (holds secrets)
+    zpodcore-db-restore file           # Replace the database with a dump from zpodcore-db-dump
+    zpodcore-logs-dump since=""        # Bundle the stack's logs for a support request (since: 24h, 2026-10-28, ...)
+    zpodcore-start                     # Start Docker Environment
+    zpodcore-start-background          # Start Docker Environment in background
+    zpodcore-stop                      # Stop Docker Environment
+    zpodengine-backfill                # Start the activity-log and component-sizing backfills (safe to re-run)
+    zpodengine-cmd *args               # Manually Run Command
+    zpodengine-deploy-all              # Deploy all Flows
+    zpodengine-prefect *args           # Manually Run Prefect Command
+    zpodengine-run *args="bash"        # Run command using zpodengine container
+    zpodsdk-update                     # Update zpodsdk
 ```
+
+The zpodcore repository also has a live end-to-end suite, [`e2e/`](https://github.com/zPodFactory/zpodcore/tree/main/e2e), that drives `zcli` against a running stack and checks the zPods it deploys. Its zPods and users are named `e2e-`, which the statistics leave out by default.
 
 ## SDK
 
-SDK is available on PyPI:
+The SDK is on PyPI as [zpodsdk](https://pypi.org/project/zpodsdk/). Add it to a [uv](https://docs.astral.sh/uv/) project:
 
-- [https://pypi.org/project/zpodsdk/](https://pypi.org/project/zpodsdk/)
-
-``` { data-copy="pip install zpodsdk"}
-❯ pip install zpodsdk
+``` { data-copy="uv add zpodsdk"}
+❯ uv add zpodsdk
 ```
 
 ## CLI
 
-`zcli` is on PyPI as [zpodcli](https://pypi.org/project/zpodcli/); see [Set up the zPod CLI (zcli)](../guide/zcli.md) to install and connect it. Like `zpodsdk`, it requires **Python 3.14**, and `zcli X.Y.*` works only with an API `X.Y.*` (another `major.minor` gets HTTP `417`). To talk to factories on different minors, install one zcli per minor, under separate tool names or in one virtualenv each.
+The CLI is on PyPI as [zpodcli](https://pypi.org/project/zpodcli/). Install it with [uv](https://docs.astral.sh/uv/):
+
+``` { data-copy="uv tool install zpodcli"}
+❯ uv tool install zpodcli
+```
+
+Its version must match the API's `major.minor`. See [Set up the zPod CLI (zcli)](../guide/zcli.md) to connect it to your factory.
 
 ## Development setup
 

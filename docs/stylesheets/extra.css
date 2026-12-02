@@ -124,7 +124,7 @@
 /* ===========================================================================
    Admonitions recolored to Catppuccin semantics (style guide):
    note=Blue, abstract=Sapphire, info=Sky, tip=Teal, success/question=Green,
-   warning=Yellow, failure=Maroon, danger=Red, bug=Pink, example=Mauve,
+   warning=Mauve, failure=Maroon, danger=Red, bug=Pink, example=Mauve,
    quote=Overlay.
 
    The theme's design is a single uniform box tint with a colored icon and no
@@ -194,16 +194,17 @@
   background-color: var(--ctp-green);
 }
 
-/* warning / caution / attention -> Yellow */
+/* warning / caution / attention -> Mauve: warm tints at 12% read brown on the
+   Mocha base, mauve stays clean next to the sky and teal boxes. */
 .md-typeset .admonition.warning, .md-typeset details.warning,
 .md-typeset .admonition.caution, .md-typeset details.caution,
 .md-typeset .admonition.attention, .md-typeset details.attention {
-  background-color: color-mix(in srgb, var(--ctp-yellow) 12%, transparent);
+  background-color: color-mix(in srgb, var(--ctp-mauve) 12%, transparent);
 }
 .md-typeset .warning > .admonition-title::before, .md-typeset .warning > summary::before,
 .md-typeset .caution > .admonition-title::before, .md-typeset .caution > summary::before,
 .md-typeset .attention > .admonition-title::before, .md-typeset .attention > summary::before {
-  background-color: var(--ctp-yellow);
+  background-color: var(--ctp-mauve);
 }
 
 /* failure / fail / missing -> Maroon */

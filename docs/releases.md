@@ -4,6 +4,73 @@ These are the highlights of recent zpodcore and zpodweb releases, for people who
 
 zpodcore ships four packages under one version: the zPod API, the zPod Engine, `zcli` and `zpodsdk`. A `zcli X.Y.*` only works with an API `X.Y.*`, so upgrade the CLI with the factory (`uv tool install zpodcli==<version>`).
 
+## zpodcore 0.99.0 — 2026-11-30
+
+[Release notes](https://github.com/zPodFactory/zpodcore/releases/tag/v0.99.0) · [Upgrade from 0.9.x](guide/admin/upgrade.md#from-09x-to-099)
+
+The 1.0 candidate: zPodFactory now measures itself, every zPod keeps an activity log, and updating a running stack is one command. One database migration (`7c3f9a2e5b1d` → `5b7e3c9a1d24`).
+
+!!! warning "Breaking"
+    - **Per-user quotas moved to `users.max_zpods`.** The upgrade moves every `ff_max_zpods_<username>` setting there and deletes it; creating a new one is refused (`422`). Use `zcli user update <user> --max-zpods N`. See [Per-user zPod quota](guide/admin/users.md#per-user-zpod-quota).
+    - **Disabling a component in use is refused** (`409`) while a profile names it or a live zPod holds it, since disabling deletes its file. `zcli component disable --force` disables it anyway.
+    - **One live zPod per name**, enforced by the database. The upgrade refuses a database that already holds two live zPods with the same name, and names them.
+    - **`ff_endpoint_ova_staging` is on by default**, and the upgrade turns it on where it was `false`. Set it back to `false` to opt out.
+
+**Metrics and usage**: [guide](guide/admin/metrics.md)
+
+- The engine reads every endpoint's vCenter every 5 minutes (cluster, hosts, datastore, VMs) and the appliance itself, on its own `zpodengine-metrics` pool, so it never takes a deploy slot. Samples are rolled up hourly and daily, and kept 14 days, 180 days and 5 years by default.
+- `/stats` routes report on zPods, profiles, users, the library, the engine and the endpoints, over `24h` to `12m`: instance counts, lifetimes, profile success, deploy times per component, cluster load, overcommit, TPS savings, contention and per-host balance.
+- `zcli stats` shows the instance statistics, and `zcli zpod usage <zpod>` a zPod's VMs with their vCPU, memory, disks and current use (`--refresh` reads vCenter now).
+- An attention inbox lists failed deploys, failed downloads, profiles not ready, endpoints down or partly read, a pending reboot and, once [`zpodfactory_zpod_old_days`](guide/admin/feature-flags.md#zpodfactory_zpod_old_days) is set, old zPods.
+- Engine failures can be dismissed, one run, one flow's group, or every open one in the range. Test zPods (`e2e-` by default) are left out of every figure.
+
+**Activity log**: [guide](guide/user/zpods.md#activity-log)
+
+- Every zPod records each change made to it and by whom, each engine operation with its steps, duration and outcome, and every status change. `zcli zpod events <zpod>` prints it (`--kind`, `--action`, `--follow`), and `GET /zpods/{id}/events` serves it. Earlier runs are backfilled from Prefect.
+
+**Sizing**: [guide](guide/admin/components.md#default-sizing)
+
+- Each component carries its default sizing (from `component_deploy_sizing` in the library, or its OVA), and each deployed component what its VM really got, so a profile's footprint is known before deploy.
+- `vdisks` adds the disks an OVA lacks instead of skipping them, and `vcpu`, `vmem` and `vdisks` now apply to zcore (`vdisks[0]` is the filer disk). See [Disk sizes](guide/admin/profiles.md#disk-sizes-vdisks).
+
+**Operations**: [guide](guide/admin/upgrade.md)
+
+- `just zpod-update` refuses while deploys or destroys run (`force` overrides), dumps the database first, migrates, starts the backfills and prints the way back.
+- A host status reporter on the appliance gives the uptime, kernel, pending reboot and upgradable packages to the Factory and About pages. Existing appliances install it once: `sudo zsh appliance/bootstrap/zpodfactory-stack.sh --host-status`.
+- New settings: `ff_usage_collect`, `zpodfactory_metrics_keep_*_days`, `zpodfactory_events_keep_days`, `zpodfactory_events_keep_step_days`, `zpodfactory_stats_exclude_prefixes`, `zpodfactory_zpod_old_days`. See [Metrics and activity log](guide/admin/feature-flags.md#metrics-and-activity-log).
+
+**Fixed**
+
+- **Destroy** cancels the runs still working on the zPod and waits for them before deleting it, so a deploy no longer recreates what the destroy deletes. It also waits out DRS vMotions instead of failing on a busy cluster.
+- **Concurrent deploys** no longer get the same `/24`, and survive vCenter dropping its connections under load. An unreachable vCenter fails in about 30 seconds instead of 11 minutes.
+- **`ff_esxi_hostname_is_fqdn`** set to `false` now really deploys ESXi with its short hostname.
+- **Downloads**: a missing Broadcom token ends in `FAILED_AUTHENTICATION` instead of staying `SCHEDULED`, a file the source no longer has ends in `FAILED_NOT_FOUND`, and the token is masked in the logs.
+- `ff_unique_zpod_password` is masked like the other secrets, and `license_*` keys are masked for everyone but superadmins.
+
+## zpodweb 0.99.0 — 2026-11-30
+
+[Release notes](https://github.com/zPodFactory/zpodweb/releases/tag/v0.99.0) · [Web UI guide](guide/user/web-ui.md)
+
+Every page reviewed and reworked. Needs zpodcore 0.99.
+
+- **Dashboard**: Me / Factory scope, an attention inbox, capacity per endpoint, and recent zPods with their network, footprint and age.
+- **zPods**: a **List** view next to the Table, status tiles that filter, footprint and age, and hover summaries of a zPod's networks and build progress.
+- **zPod page in tabs**: Overview, Topology, Components, Networks & DNS, Storage & NFS, **Usage** (the zPod's VMs, CPU, memory and storage, and their history) and **Activity** (its log, with each operation as a timeline of its steps).
+- **Metrics**: Overview, zPods, Endpoints and Engine (Prefect) tabs, from 24 hours to 12 months; library storage and reclaimable components; engine failures with Dismiss.
+- **Factory** (superadmins): instance statistics, the server's live load, uptime and pending updates.
+- **Endpoints**: a page per endpoint with Overview, Networks (the zPod range as a map of `/24`s and the advertised networks), Usage (cluster, contention, hosts and DRS balance) and Permissions.
+- **Access** replaces Users and Groups: users with their quota (**Max zPods**), groups, a **Grants** editor, endpoint and zPod matrices, and an **Access Map**.
+- **Profiles**: each profile's size and use, ready or missing components, and a **Marketplace** of ready-made profiles from [zPodProfiles](https://github.com/zPodFactory/zPodProfiles) with one-click component enabling.
+- **Components** and **Libraries**: download speed and time left, Retry and Upload on a failure with what it means, bulk enable and disable, a library's git state as a commit tree.
+- **Settings**, **About** and **Preferences**: grouped and typed settings with retention previews, versions with update badges, and the landing page, default views, ranges and time zone saved per browser.
+
+## zpodweb 0.3.1 — 2026-11-02
+
+[Release notes](https://github.com/zPodFactory/zpodweb/releases/tag/v0.3.1)
+
+- Dependency updates that clear every advisory `npm audit` reported against the shipped app.
+- Dialogs that load their fields when opened no longer flash the previous values for a frame.
+
 ## zpodcore 0.9.2 — 2026-10-29
 
 [Release notes](https://github.com/zPodFactory/zpodcore/releases/tag/v0.9.2)
@@ -42,92 +109,6 @@ zpodcore ships four packages under one version: the zPod API, the zPod Engine, `
 - Saving, importing or copying a profile keeps the new placement and network settings, and refusals show the API's reason.
 - The zPod detail page shows the zPod's details, permissions and topology first, above Networks, Storage and Components.
 
-## zpodcore 0.9.1 — 2026-10-28
+## Older releases
 
-[Release notes](https://github.com/zPodFactory/zpodcore/releases/tag/v0.9.1)
-
-- **The upgrade to 0.9.0 no longer fails on zPods with duplicate networks.** A zPod deploy that ran again (a retry in Prefect) took a new `/24` each time, and the 0.9.0 migration failed on those zPods, leaving the API answering `500`. The migration now keeps each zPod's first `/24`, and a deploy that runs again reuses its networks. Coming from 0.8, go straight to 0.9.1 or later.
-- New `just` recipes for [upgrades and roll backs](guide/admin/upgrade.md): `zpodcore-db-dump`, `zpodcore-db-restore`, and `zpod-update`, which now follows `main` by default or takes a release or git ref.
-- `just zpodcore-logs-dump` bundles every service's logs for a [support request](guide/admin/troubleshooting.md).
-
-## zpodcore 0.9.0 — 2026-10-26
-
-[Release notes](https://github.com/zPodFactory/zpodcore/releases/tag/v0.9.0)
-
-!!! warning "Breaking"
-    - **`GET /zpods/{id}/networks` needs read access to the zPod.** It had no permission check before. A caller with no permission on the zPod now gets `404`.
-    - **zPod deploys and L1 component adds stop when the endpoint's datastore is low.** They check [`zpodfactory_datastore_min_free_pct`](guide/admin/feature-flags.md#zpodfactory_datastore_min_free_pct) (default `15`) first. Lower the setting to get the 0.8 behavior back.
-
-**zPod networks**: [guide](guide/user/networks.md)
-
-- Add VLAN networks with their own subnet to a zPod's zcore, with optional masquerade (egress). You can also enable, disable and remove them.
-- Superadmins can advertise a network to the NSX fabric through a T1 static route. An audited flow checks the whole fabric for overlaps first, supports a dry run, and keeps an artifact of the evidence.
-- The list shows all three kinds of network: the deploy-time ones (`zpod`), zcore's own VLANs 10/20/30 (`zcore`) and your own (`user`), with live status.
-- New CLI group: `zcli zpod network list|add|remove|masquerade|enable|disable|routing`.
-
-**zPod storage and NFS**: [guide](guide/user/storage.md)
-
-- Add, grow and remove thin virtual disks on the zcore VM. Each change runs as a zPod Engine flow.
-- Create storages on those disks (raw or LVM), grow them online, delete or adopt them again, and manage their folders.
-- Export folders over NFS to the clients you choose, and see who has each export mounted.
-- New CLI groups: `zcli zpod disk`, `zcli zpod storage` (including `folder`) and `zcli zpod nfs` (including `client`).
-- `zcli zpod info` has a new Storage panel (`-f s`).
-- New seeded settings: [`zpodfactory_zpod_disk_max_gb`](guide/admin/feature-flags.md#zpodfactory_zpod_disk_max_gb) (`2048`) and [`zpodfactory_datastore_min_free_pct`](guide/admin/feature-flags.md#zpodfactory_datastore_min_free_pct) (`15`).
-
-**Stack and operations**
-
-- The appliance bootstrap enables **`zcore-13.7`** (zboxapi 0.2.1), which the storage features and network masquerade/enable/disable need.
-- `just zcore-transition` rebuilds the stack before it touches profiles. `SKIP_REBUILD=1` skips the rebuild. See [zcore migration](guide/admin/zcore-migration.md).
-- Prefect 3.8.3 → 3.8.8. The flow image puts the Python environment in its last layer, so a dependency bump no longer re-downloads the PowerShell modules.
-
-## zpodweb 0.2.0 — 2026-10-26
-
-[Release notes](https://github.com/zPodFactory/zpodweb/releases/tag/v0.2.0) · [Web UI guide](guide/user/web-ui.md)
-
-- **Users** and **Groups** pages, and an **Access** section on each endpoint card for granting users and groups.
-- A **Networks** card on the zPod detail page:
-    - add, enable/disable, masquerade and remove networks;
-    - advertise a network to the NSX fabric, with a dry run, and follow the run to its verdict;
-    - a **Topology** tab that animates a network's paths to the internet, from the fabric and to management, and explains why each one works or is blocked.
-- A **Storage** card:
-    - a storage and folder tree with usage bars and mount indicators;
-    - NFS exports with ready-to-copy ESXi and Linux mount commands;
-    - a **Layout** tab per disk;
-    - every maintainer action, with protected items shown disabled and the reason.
-- The Network Topology card shows every zcore interface by kind, with a live status. The zPods list's Networks column shows only the zPod's own subnets.
-
-## zpodcore 0.8.0 — 2026-10-08
-
-[Release notes](https://github.com/zPodFactory/zpodcore/releases/tag/v0.8.0)
-
-!!! warning "Breaking"
-    - **`zcore` replaces `zbox` as the mandatory core component.** A profile must start with `zcore-*`. Run `just zcore-transition` once after upgrading. See [zcore migration](guide/admin/zcore-migration.md).
-    - **zPod features are a JSON object on the zPod.** `GET /zpods/{id}/features` and the `zpod_features` table are gone.
-    - **zPod names and FQDNs are validated up front.** Names must be ASCII and start with a letter, and the longest component FQDN must fit in `64 - zpodfactory_fqdn_reserved_chars` characters.
-    - **Settings are readable by every authenticated user.** Only the Broadcom token is masked.
-    - **`https` is the only download engine.** `customerconnect` and `avipulse` are removed. See [Broadcom download token](guide/admin/broadcom-download-token.md).
-    - **zpodcli and zpodsdk require Python 3.14.**
-    - **Prefect 2 → 3.** Wipe the Prefect volume and re-register the flows (`just zpodengine-deploy-all`).
-    - **`zcli` uses `--watch/-w`** for auto-refresh on `zpod list` and `zpod component list` (it was `--wait`).
-
-Highlights:
-
-- [Feature flags](guide/admin/feature-flags.md) for passwords, username prefixes, per-user zPod quotas, default profile and config scripts, subnet pinning, ESXi FQDN hostnames and NSX status waits. Missing settings are seeded on every start.
-- [Config scripts](guide/extensibility/config-scripts.md) run on zPod deploy, destroy and component add.
-- [Endpoint OVA staging](guide/admin/endpoint-ova-staging.md) (`ff_endpoint_ova_staging`), NSX orphan port cleanup on destroy (`ff_nsx_clean_orphan_ports`), and an optional VDS name on endpoints.
-- New components: Proxmox VE, Proxmox Datacenter Manager, Proxmox Backup Server, `vcfinstaller` (VCF 9), `hcx-cloud` and `hcx-connector`.
-- Per-component `vcpu`, `vmem`, `vnics` and `vdisks`. Broadcom depot downloads through `zpodfactory_broadcom_download_token`. The log level (`zpodfactory_debug_level`) changes live.
-- `zcli zpod info`, `zpod create --wait`, `--json` and `--no-color` everywhere, `user delete`, `setting create|delete`.
-
-## zpodweb 0.1.0 — 2026-10-04
-
-[Release notes](https://github.com/zPodFactory/zpodweb/releases/tag/v0.1.0)
-
-This was the first tagged release of the web UI:
-
-- dashboard, zPods and zPod detail pages;
-- components, libraries, profiles (import and export), endpoints (CRUD with VDS), and factory settings;
-- several saved API targets;
-- zPod permissions;
-- chunked, resumable component uploads;
-- the Catppuccin Mocha theme.
+zpodcore 0.9.1 and earlier, and zpodweb 0.2.0 and earlier, are in the changelogs of [zpodcore](https://github.com/zPodFactory/zpodcore/blob/main/CHANGELOG.md) and [zpodweb](https://github.com/zPodFactory/zpodweb/blob/main/CHANGELOG.md).

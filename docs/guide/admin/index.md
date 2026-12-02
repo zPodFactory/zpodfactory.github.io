@@ -13,6 +13,8 @@ A new factory needs, in this order:
 5. **[Profiles](profiles.md)**: the sets of components a zPod is created from.
 6. **[Users, groups & permissions](users.md)**: give people access to zPods and endpoints.
 
+Once zPods run, [Metrics & usage](metrics.md) shows how the factory is used, and the Dashboard's attention inbox lists what needs you.
+
 ## Reference
 
 | Page | What it covers |
@@ -23,7 +25,7 @@ A new factory needs, in this order:
 | [Broadcom download token](broadcom-download-token.md) | Getting and configuring the depot token, and troubleshooting downloads |
 | [Endpoints](endpoints.md) | vCenter and NSX targets, the network requirements, ENets |
 | [Profiles](profiles.md) | Profile format, per-component overrides, creating a profile |
+| [Metrics & usage](metrics.md) | What the factory measures, `zcli stats`, the Metrics pages, engine failures, the appliance's host status |
 | [Endpoint OVA staging](endpoint-ova-staging.md) | Staging OVAs as templates on an endpoint to speed up deploys |
 | [Upgrading](upgrade.md) | Moving the factory to a new release |
-| [zcore migration](zcore-migration.md) | Moving profiles from `zbox` to `zcore` |
-| [Troubleshooting](troubleshooting.md) | Logs and the flow engine UI |
+| [Troubleshooting](troubleshooting.md) | Logs, a zPod's activity log, and the flow engine UI |

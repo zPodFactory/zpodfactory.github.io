@@ -1,5 +1,6 @@
 """Generate the zPodFactory architecture diagram (SVG): clients, the appliance's Docker Compose
-services (zpodweb, zPod API, PostgreSQL, zPod Engine), the library volumes and the endpoints.
+services (zpodweb, zPod API, PostgreSQL, zPod Engine and its metrics worker), the library volumes
+and the endpoints.
 
     python3 archdiagram.py OUT.svg            # today: every service publishes its own port
     python3 archdiagram.py OUT.svg traefik    # proposal: Traefik as the single entry point
@@ -77,7 +78,9 @@ def stack(x, y, w, h, name):
 # With Traefik, everything below the panel titles moves down by TY to free a band for Traefik and
 # its routes, and the two routing options are drawn under the panels.
 TY = 100 if TRAEFIK else 0
-PANEL_H = 700 + TY
+# XH: the extra height the engine's metrics worker takes, under the flow run container
+XH = 76
+PANEL_H = 700 + TY + XH
 OPT_Y = 20 + PANEL_H + 40
 W = 1600
 H = OPT_Y + 240 if TRAEFIK else 20 + PANEL_H + 40
@@ -86,7 +89,7 @@ label = ('zPodFactory architecture with Traefik as the single entry point: the b
          if TRAEFIK else
          'zPodFactory architecture: zcli and the browser call the zPod API; the API stores its data in PostgreSQL '
          'and schedules flows on the zPod Engine, whose worker runs each flow in its own container that reads the '
-         'library volumes and deploys to the endpoints')
+         'library volumes and deploys to the endpoints; a metrics worker samples the endpoints every 5 minutes')
 add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{FONT}" '
     f'role="img" aria-label="{label}">')
 add('  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">'
@@ -154,7 +157,7 @@ for name, what in (('zpod', 'zPodFactory'), ('prefect', 'Prefect')):
     dbx += w + 10
 
 # zPod Engine
-EX, EY, EW, EH = AX + 680, 90, 240, 466
+EX, EY, EW, EH = AX + 680, 90, 240, 466 + XH
 card(EX, EY, EW, EH, 'zPod Engine', 'Prefect workflows · Prefect UI')
 tile(EX + 20, EY + 66, EW - 40, 56, 'Prefect server', 'API and UI')
 port(EX + EW - 14, EY + 14, ':4200' if TRAEFIK else ':8060', internal=TRAEFIK)
@@ -177,13 +180,17 @@ for i, (t, ok) in enumerate(TOOLS):
     else:
         add(f'  <rect x="{FX+12}" y="{ty}" width="{FW-24}" height="23" rx="11.5" fill="#fff" stroke="#B9C0C8" stroke-dasharray="3 3"/>')
         add(f'  <text x="{FX+FW/2}" y="{ty+16}" text-anchor="middle" font-size="11.5" fill="{MUTED}">{t}</text>')
+# the metrics worker: its own pool, flows run as processes, never a deploy slot
+MY = FY + FH + 16
+tile(EX + 20, MY, EW - 40, 56, 'Metrics worker', 'zpodengine-metrics')
+arrow(f'M{EX+20} {EY+94} H{EX+12} V{MY+28} H{EX+18}')
 
 # the two Compose projects: zpodweb runs on its own, next to zpodcore
 stack(ZX - 12, 74, ZW + 24, ZH + 32, 'COMPOSE · ZPODWEB')
 stack(PX - 12, 74, EX + EW - PX + 24, EY + EH - 74 + 14, 'COMPOSE · ZPODCORE')
 
 # zPod Library: host directories mounted into the API and every flow run
-LX, LY, LW, LH = AX + 22, 590, EX + EW - AX - 22, 92
+LX, LY, LW, LH = AX + 22, 590 + XH, EX + EW - AX - 22, 92
 card(LX, LY, LW, LH, 'zPod Library', 'host volumes')
 for i, (path, what) in enumerate((('/library', 'component definitions · zPodLibrary git repositories'),
                                   ('/products', 'downloaded templates and binaries · OVA, ISO'))):
@@ -193,7 +200,7 @@ for i, (path, what) in enumerate((('/library', 'component definitions · zPodLib
     add(f'  <text x="{lx+14}" y="{LY+60}" font-size="11" fill="#666">{what}</text>')
 
 # ---- Endpoints ----------------------------------------------------------------------------------
-NX, NY, NW, NH = AX + AW + 30, FY, W - (AX + AW + 30) - 30, FH
+NX, NY, NW, NH = AX + AW + 30, FY, W - (AX + AW + 30) - 30, FH + XH
 add(f'  <rect x="{NX}" y="{NY}" width="{NW}" height="{NH}" rx="6" fill="#fff" stroke="{LINE}"/>')
 add(f'  <rect x="{NX}" y="{NY}" width="6" height="{NH}" rx="2" fill="{NAVY}"/>')
 add(f'  <text x="{NX+22}" y="{NY+30}" font-size="16" font-weight="700" fill="{NAVY}">Endpoints</text>')
@@ -219,8 +226,11 @@ arrow(f'M{PX+30} {LY-2} V{PY+PH+2}', 'mounts', PX + 22, LY - 5, 'end', dashed=Tr
 arrow(f'M{EX+EW/2} {LY-2} V{EY+EH+2}', 'mounts', EX + EW / 2 + 8, LY - 5, 'start', dashed=True)
 # flow runs deploy to the endpoints
 arrow(f'M{FX+FW+2} {FY+FH/2} H{NX-2}')
+# the metrics worker reads every endpoint's vCenter every 5 minutes
+arrow(f'M{EX+EW-18} {MY+28} H{NX-2}', '5 min', (EX + EW + NX) / 2, MY + 20)
 add(f'  <text x="{NX+NW/2}" y="{NY+NH+24}" text-anchor="middle" font-size="11.5" fill="#555">flows call the vCenter and NSX APIs</text>')
 add(f'  <text x="{NX+NW/2}" y="{NY+NH+40}" text-anchor="middle" font-size="11.5" fill="#555">and upload OVAs to deploy zPods</text>')
+add(f'  <text x="{NX+NW/2}" y="{NY+NH+56}" text-anchor="middle" font-size="11.5" fill="#555">the metrics worker reads their usage</text>')
 
 if TY:
     add('  </g>')
