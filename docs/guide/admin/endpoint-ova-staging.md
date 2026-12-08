@@ -15,6 +15,7 @@ When enabled, each OVA is uploaded to the endpoint vCenter **once**, converted i
 - **L1 only** — components with `component_isnested: false` (e.g. `esxi`, `zcore`, `vcfinstaller`, `proxmox`). L2 nested components keep the direct import path. `vcsa` uses its own deployer and is excluded.
 - **Templates are never powered on** — booting a template would consume one-shot OVF customization and break later clones.
 - **Fallback** — if staging or cloning fails, the engine falls back to the direct `govc import.ova` path.
+- **Network** — the template is imported on a network the vCenter account holds `Network.Assign` on, `VM Network` first if it can.
 
 ### Inventory layout
 
@@ -57,15 +58,15 @@ govc object.collect -s '/.../components-staging/esxi-8.0u3g' customValue
 
 A template is ready when it exists and its `zpodfactory_staging_status` custom attribute is `staged`.
 
-### Manual template cleanup
+### Template cleanup
 
-When a component is disabled and you want its template removed:
+Disabling a component removes its template from every endpoint vCenter, whatever the flag says now, so it stops using datastore space and a later enable stages the new file. The `component_template_remove` engine flow does it in the background:
 
-```bash
-govc vm.destroy '/<datacenter>/vm/<vmfolder>/components-staging/<component_uid>'
-```
+- it visits each vCenter and VM folder once, even when endpoints share them;
+- it leaves a template that a deploy is staging right now, and a vCenter with an endpoint [in maintenance](endpoints.md#maintenance);
+- it ends **Failed**, naming each vCenter it could not clean, and can be run again.
 
-The next deployment for that UID will re-stage automatically.
+The disable never waits for it. zPod VMs are full clones and don't depend on the template.
 
 ### Stale lock rows
 

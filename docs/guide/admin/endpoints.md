@@ -15,7 +15,7 @@ The framework is designed to be able to support multiple endpoints, and to be ab
 
 ![img](../../img/zPodFactory-topology-overview-network-endpoints.svg)
 
-List all endpoints:
+List all endpoints, with their status (`ACTIVE` or `MAINTENANCE`):
 
 ``` {data-copy="zcli endpoint list"}
 ❯ zcli endpoint list
@@ -97,6 +97,27 @@ zcli endpoint info <endpoint_name> -j    # JSON
 zcli endpoint update <endpoint_name> ...
 zcli endpoint delete <endpoint_name>
 ```
+
+## Maintenance
+
+Put an endpoint in maintenance before working on it, so nobody starts something on it in the meantime. A superadmin switches it on and off:
+
+```bash
+zcli endpoint maintenance on <endpoint_name>
+zcli endpoint maintenance off <endpoint_name>
+```
+
+While it is in maintenance, every new operation on the endpoint is refused with `503` "Endpoint <name> is in maintenance, please contact an administrator.", superadmins included:
+
+- a new zPod, or a zPod destroy
+- a component add or remove
+- a disk add, grow or remove
+- a global network or routing change
+- an ENet create or destroy
+
+Runs already started finish. Reading, and what runs on zcore only (its networks, DNS and storage), keep working. The endpoint stays listed and keeps its metrics, and the Dashboard lists it under **Needs attention**.
+
+In zpodweb, the endpoint's page has **Maintenance** and **End maintenance** buttons. A zPod on that endpoint shows a notice, its **Destroy** and **Add Component** are locked, and zPod create greys the endpoint out. The API call is `PATCH /endpoints/{id}` with `{"status": "MAINTENANCE"}` or `{"status": "ACTIVE"}`.
 
 ## ENets
 

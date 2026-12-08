@@ -11,6 +11,9 @@ On your zPodFactory instance:
 
 - OpenAPI JSON: `http://zpodfactory.domain.lab:8000/openapi.json`
 - Swagger UI: `http://zpodfactory.domain.lab:8000/docs`
+- ReDoc: `http://zpodfactory.domain.lab:8000/redoc`
+
+zpodweb's **About** page links all three.
 
 The API is usually consumed through the SDK or CLI rather than directly.
 
@@ -28,6 +31,7 @@ The API is usually consumed through the SDK or CLI rather than directly.
 | `/zpods/{id}/usage` | A zPod's VMs as last collected (`refresh=true` reads vCenter now); `/usage/history` for their series. See [Usage](../guide/user/zpods.md#usage) |
 | `/stats/*` | Instance, library, engine and endpoint statistics, the attention inbox and versions. See [Metrics & usage](../guide/admin/metrics.md#api) |
 | `GET /settings/registry`, `GET /settings/retention` | Every setting zPodFactory knows with its type and default; what each retention setting keeps and would delete |
+| `PATCH /endpoints/{id}` with `status` | `MAINTENANCE` or `ACTIVE` (superadmin). See [Maintenance](../guide/admin/endpoints.md#maintenance) |
 | `PATCH /users/{id}` with `max_zpods` | A user's own zPod quota (superadmin). See [Per-user zPod quota](../guide/admin/users.md#per-user-zpod-quota) |
 
 SDK and CLI updates are published to PyPI. Regenerating the SDK from a running instance means fetching the current OpenAPI spec and rebuilding `zpodsdk` — a multi-step workflow that also has to run in the right container context.
@@ -56,6 +60,7 @@ Available recipes:
     zpod-release version *args         # Cut a release: changelog heading, version markers, pretest, commit, tag, push
     zpod-release-check                 # What a cut checks between releases
     zpod-runtests                      # Run all subproject unit tests locally (no docker)
+    zpod-skill-commands                # Regenerate the agent skill's zcli command reference (skills/zpodfactory/references/commands.md)
     zpod-update target="main" force="" # Update the stack to main, a release (0.99.0) or any git ref; force: even with deploys running
     zpodapi-coverage                   # Generate coverage docs
     zpodapi-exec *args="bash"          # Connect to zpodapi container and run command

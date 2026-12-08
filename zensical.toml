@@ -28,6 +28,7 @@ nav = [
     { "Concepts & architecture" = "guide/concepts.md" },
     { "Install zPodFactory" = "guide/install/index.md" },
     { "Set up the zPod CLI (zcli)" = "guide/zcli.md" },
+    { "Use an AI agent" = "guide/agent-skill.md" },
   ] },
   { "User Guide" = [
     { "Overview" = "guide/user/index.md" },
