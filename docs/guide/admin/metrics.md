@@ -76,7 +76,7 @@ Metrics › Overview lists each downloaded component with its size, its deploys 
 
 ### Attention inbox
 
-The Dashboard's inbox, from `/stats/attention`, lists what needs a superadmin: failed deploys, failed downloads, profiles not ready (a component missing), endpoints down or [partly read](#how-it-is-collected), a pending reboot of the appliance, and old zPods once [`zpodfactory_zpod_old_days`](feature-flags.md#zpodfactory_zpod_old_days) is set.
+The Dashboard's inbox, from `/stats/attention`, lists what needs a superadmin: failed deploys, failed downloads, profiles not ready (a component missing), endpoints down, [partly read](#how-it-is-collected) or [in maintenance](endpoints.md#maintenance), a pending reboot of the appliance, and old zPods once [`zpodfactory_zpod_old_days`](feature-flags.md#zpodfactory_zpod_old_days) is set.
 
 ## Appliance host status
 

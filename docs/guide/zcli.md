@@ -78,3 +78,4 @@ List, get and info commands take `-j`/`--json` for JSON output, and `--no-color`
 
 - [User Guide](user/index.md): zPods, components, networks, storage and DNS.
 - [Administration](admin/index.md): settings, users, components, endpoints and profiles.
+- [Use an AI agent](agent-skill.md): let Claude Code, opencode or pi run zcli or the API for you.

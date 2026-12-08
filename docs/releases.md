@@ -4,6 +4,16 @@ These are the highlights of recent zpodcore and zpodweb releases, for people who
 
 zpodcore ships four packages under one version: the zPod API, the zPod Engine, `zcli` and `zpodsdk`. A `zcli X.Y.*` only works with an API `X.Y.*`, so upgrade the CLI with the factory (`uv tool install zpodcli==<version>`).
 
+## Unreleased
+
+On zpodcore and zpodweb `main`, in the next release.
+
+- **Endpoint maintenance**: a superadmin puts an endpoint in maintenance with `zcli endpoint maintenance on <endpoint>` or from its page in zpodweb, and every new operation on it is refused (`503`) until it ends. `zcli endpoint list` shows each endpoint's status. See [Maintenance](guide/admin/endpoints.md#maintenance).
+- **Staged templates are cleaned up**: disabling a component removes its [staged template](guide/admin/endpoint-ova-staging.md#template-cleanup) from every endpoint vCenter. `just zpod-update` registers the new engine flow.
+- **OVA staging fix**: staging imports the template on a network the vCenter account can assign, instead of falling back to a full upload on every deploy.
+- **Agent skill**: `skills/zpodfactory` in zpodcore lets an AI agent (Claude Code, opencode, pi, or any agent given a generic prompt) operate a factory through the API or zcli, with a warning before anything destructive. See [Use an AI agent](guide/agent-skill.md).
+- **zpodweb About** links the API's Swagger UI, ReDoc and `openapi.json`, and refused destroys and creates show the API's reason.
+
 ## zpodcore 0.99.0 — 2026-11-30
 
 [Release notes](https://github.com/zPodFactory/zpodcore/releases/tag/v0.99.0) · [Upgrade from 0.9.x](guide/admin/upgrade.md#from-09x-to-099)

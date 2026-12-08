@@ -62,7 +62,7 @@ zpodweb needs the zpodcore release with the same `major.minor` (zpodweb 0.99 nee
 
 The header holds the search, the uploads in progress, the factory's status (with what needs attention: a pending reboot, packages, new releases), **About** and **Preferences**.
 
-- **About**: the versions running with update badges, this instance (install date, stack version, uptime), what's new in the running version, a `zcli` quick start, and **Copy support info**.
+- **About**: the versions running with update badges, this instance (install date, stack version, uptime, and the API's Swagger UI, ReDoc and `openapi.json`), what's new in the running version, a `zcli` quick start, and **Copy support info**.
 - **Preferences**: saved in the browser, in three tabs (General, Pages, Ranges & time). How often pages auto-refresh, the page you land on after connecting, whose zPods the zPods page lists, the view it opens in, whether Components lists Active or All, the range Dashboard and Metrics open on, and how times read ("2h ago" or the date) and in which zone (the browser's or UTC, to line up with engine and vCenter logs).
 - **Multi-target**: save several zPodFactory instances; one is active at a time, a single saved target auto-connects, and the tab title names the active target.
 
@@ -73,7 +73,7 @@ Hover cards are used everywhere: rest on a tile, a bar, a chart or a name for th
 ![zpodweb Dashboard](../../img/zpodweb/zpodweb-dashboard.png)
 
 - **Me / Factory**: your own zPods, or the whole factory.
-- **Needs attention**: the attention inbox. Failed deploys, failed downloads, profiles missing a component, endpoints down or partly read, a pending reboot, and old zPods once [`zpodfactory_zpod_old_days`](../admin/feature-flags.md#zpodfactory_zpod_old_days) is set.
+- **Needs attention**: the attention inbox. Failed deploys, failed downloads, profiles missing a component, endpoints down, partly read or in maintenance, a pending reboot, and old zPods once [`zpodfactory_zpod_old_days`](../admin/feature-flags.md#zpodfactory_zpod_old_days) is set.
 - **Counts by status and profile**: each opens the zPods page filtered, and lists its zPods on hover.
 - **Capacity · where can I deploy**: each endpoint's CPU, memory and zPod datastore against what the cluster has.
 - **Recent zPods**: the last 10 with their owners, profile, endpoint, network and age. Rest on the Network cell for the zPod's summary, or on a building zPod's row for its build progress.
@@ -200,6 +200,8 @@ Each endpoint has its own page:
 - **Networks**: **Advertised networks**, the endpoint's zPod range drawn as a map of `/24`s, each zPod's in its status colour, and the user networks the zPods route globally as a tree from the physical network through the T0 to each zPod's T1. A zPod outside the range, or a user network inside it, is flagged.
 - **Usage** (superadmins): the cluster's CPU, memory and zPod datastore against capacity, overcommit ratios, memory saved by transparent page sharing and taken back from VMs, contention (CPU ready, CPU and memory latency, disk latency) coloured against rule-of-thumb thresholds, a **Hosts** table with the busiest host and DRS balance, and the hosts over time.
 - **Permissions**: the users and groups who can see and deploy on the endpoint.
+
+Superadmins put an endpoint in maintenance, or end it, from its page. Its yellow **MAINTENANCE** status says on hover what it blocks. See [Maintenance](../admin/endpoints.md#maintenance).
 
 ![zpodweb Endpoint Networks tab, advertised networks](../../img/zpodweb/zpodweb-endpoint-networks.png)
 

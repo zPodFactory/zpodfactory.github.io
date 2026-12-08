@@ -72,7 +72,7 @@ You will need to use the `component` UID (unique name of the `component`, as dep
 
 ### Disable a component
 
-Disabling a component deletes its downloaded file from disk:
+Disabling a component deletes its downloaded file from disk, and its [staged template](endpoint-ova-staging.md#template-cleanup) from every endpoint vCenter:
 
 ``` {data-copy="zcli component disable vcsa-8.0u3i"}
 ❯ zcli component disable vcsa-8.0u3i
